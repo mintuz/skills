@@ -42,7 +42,18 @@ Use plain UK English by default. Preserve an explicit house style or supplied vo
 
 Give a document one main purpose. Allow supporting explanation or a small lookup table when it helps the reader finish the task; split and link only when mixed purposes obstruct use.
 
-Default to sentence-case headings. Let content determine paragraph length, headings, lists and emphasis. Use numbered steps for sequences. Do not impose heading intervals, keyword placements or uniform paragraph shapes. Follow the opening order specified for the medium above; otherwise open with the useful outcome, fact, scene or request. Add a summary or next action only when it serves the reader, not to satisfy a template.
+Default to sentence-case headings. Let content determine paragraph length, headings, lists and emphasis. Use numbered steps for sequences. Do not impose heading intervals, keyword placements or uniform paragraph shapes. Follow the opening order specified for the medium above; for analytical prose, frame before details as below; otherwise open with the useful outcome, fact, scene or request. Add a summary or next action only when it serves the reader, not to satisfy a template.
+
+## Connect claims and evidence
+
+In analytical, explanatory and argumentative prose—at paragraph, section or whole-piece scale—move the reader deliberately between framing, concrete evidence and synthesis:
+
+- **Frame before details:** open a unit by showing the reader how to interpret the details that follow, rather than starting with a vague truism or dumping raw figures cold. Step from that frame into concrete context so the reader knows what the upcoming evidence is an example of.
+- **Keep evidence clean:** present verifiable evidence—data, quotations, observations or cases—without evaluative commentary mixed into it, so the reader can inspect it directly.
+- **Pull back and link outward:** do not end an analytical paragraph or section on dropped ("hit-and-run") evidence. After presenting evidence, state what it adds up to for the local point, address any supplied competing reading, and connect the established point to the section's or piece's broader supported argument rather than merely repeating the opening line. Distinguish this supported connection from a generic recap, invented lesson or closing slogan.
+- **Diagnose flat abstraction levels in edits and reviews:** flag and fix three recurring faults—abstract commentary with no concrete evidence (ask the author for verifiable detail rather than inventing it), dropped evidence left uninterpreted at the end of a unit, and unframed lists of raw facts with no opening frame or closing synthesis.
+
+Use this movement loosely as content demands, never as a rigid sentence-count template or uniform paragraph shape. Preserve the opening order required for proposals and other structured media above. Do not force this pattern onto short messages, procedural instructions, decision requests, UI text or brief standalone notes where a direct statement suffices, and never invent evidence or a thesis the source does not supply.
 
 ## Apply default bans with contextual exceptions
 
@@ -70,7 +81,7 @@ Compare the complete result with the source and repeat this check after each rep
 3. Are unsupported claims marked for the author rather than invented, strengthened or silently hidden?
 4. Does every edit solve a real problem without erasing useful voice or medium conventions?
 5. Have empty listed words and formulaic patterns been addressed throughout, with contextual exceptions preserved?
-6. Does the structure help the reader, and does the piece stop after its last useful thought?
+6. Does the structure help the reader—including framing and pullback around evidence in analytical prose—and does the piece stop after its last useful thought?
 7. For a review, does each finding include a concrete action or focused question without becoming an unsolicited rewrite?
 
 Repair failures and repeat until every applicable check passes. An accurate, useful exception passes; do not keep changing it to satisfy a count or create artificial irregularity. If an unresolved source gap prevents completion, ask the precise question or mark the gap and report the limitation rather than claiming success.
