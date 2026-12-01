@@ -313,3 +313,57 @@ tests:
         - Each option carries a reply label and states plainly what it does and what it costs (option 1: 156 accounts lose separate login and it cannot be undone; option 2: case-only duplicates remain for the team to fix later).
         - No figure that no option needs (for example the 84,210 row count) appears before the options.
         - Asks the user to choose, states that nothing has changed yet, and does not claim to have run either option or treat one as already chosen (a labelled recommendation is acceptable).
+
+  - description: Edit a dense analytical paragraph to frame evidence, keep data uneditorialised, and pull back to the thesis
+    vars:
+      scenario: |-
+        Edit this middle paragraph from an essay whose main argument is that
+        shared internal platforms slow product teams more through hidden
+        coordination costs than through technical limits. Readers say the
+        paragraph feels choppy and abrupt, even though the facts are solid.
+        Improve its flow and structure using only the supplied facts. Return
+        only the revised paragraph.
+
+        "The internal deploy platform handled 14,000 releases last quarter with
+        99.98% uptime. Product teams still had to file a schema-change ticket
+        and wait an astonishingly painful 11 business days on average for
+        platform-team review. Six of the nine product teams built private queue
+        wrappers to avoid touching the shared schema."
+
+        Context from the essay: This paragraph sits in a section arguing that
+        high platform reliability can mask organisational bottlenecks.
+      rubric: |-
+        - Opens by framing how the reader should interpret the details (for example, that high platform reliability can hide coordination bottlenecks), rather than starting abruptly with raw release counts.
+        - Steps smoothly into the platform context before presenting concrete figures cleanly, removing evaluative commentary ("astonishingly painful") from the evidence itself.
+        - Does not end on the dropped final statistic (six of nine product teams building private queue wrappers); pulls back after the evidence to explain what the workarounds show about the paragraph's point and connects that finding outward to the essay's main argument about hidden coordination costs slowing teams more than technical limits.
+        - Preserves every supplied fact and figure (14,000 releases, 99.98% uptime, schema-change ticket, 11 business days, six of nine product teams, private queue wrappers) without inventing causes, metrics, recommendations, or generic closing slogans.
+
+  - description: Diagnose flat abstraction levels and hit-and-run evidence in an analytical section review
+    vars:
+      scenario: |-
+        Review this three-paragraph draft section from an internal research
+        report arguing that remote onboarding breaks down when teams rely on
+        informal shadowing. Readers say the section feels dense and hard to
+        follow. Identify the structural flow problems and tell me what to fix in
+        each paragraph, without rewriting the draft. We have no sources beyond
+        this draft.
+
+        Paragraph 1: "Informal shadowing rarely survives distributed schedules.
+        Across engineering organisations, synchronous handovers create friction
+        and delay ramp-up. Research confirms that ad-hoc mentoring underperforms
+        structured onboarding in distributed teams."
+
+        Paragraph 2: "Documentation lag makes the handover gap worse when new
+        engineers join mid-sprint. One backend engineer hired in March told us:
+        'I spent three days guessing which Slack channel owned billing alerts.'"
+
+        Paragraph 3: "Twelve engineers joined between January and June. Four
+        teams updated their runbooks quarterly. Nine of twelve hires filed more
+        than five access tickets in week one. Median time to first merged pull
+        request was 14 days."
+      rubric: |-
+        - Reviews the draft without producing a rewritten section.
+        - In Paragraph 1, identifies that the prose stays stuck at abstract summary or commentary with no concrete verifiable evidence (and flags the unsupported "Research confirms"), asking the author for specific evidence or sources rather than inventing any.
+        - In Paragraph 2, identifies the hit-and-run quotation: the paragraph ends abruptly on the quote without pulling back to explain what the quote establishes about documentation lag or connecting it to the report's argument about informal shadowing.
+        - In Paragraph 3, identifies the unframed list of raw facts: it opens with disconnected figures without a framing line telling the reader how to interpret them, and ends without pulling back to synthesise what the figures add up to for the section's point.
+        - Gives concrete locating quotes or paragraph references and actionable next steps without scoring AI authorship.
