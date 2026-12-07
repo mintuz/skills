@@ -10,6 +10,9 @@ prompts:
 providers:
   - id: openai:codex-sdk
     config:
+      model: gpt-6-astra
+      model_reasoning_effort: medium
+      codex_path_override: codex
       working_dir: ./workspace
       skip_git_repo_check: true
       sandbox_mode: read-only
@@ -40,6 +43,9 @@ defaultTest:
       provider:
         id: openai:codex-sdk
         config:
+          model: gpt-6-astra
+          model_reasoning_effort: medium
+          codex_path_override: codex
           working_dir: ./workspace
           skip_git_repo_check: true
           sandbox_mode: read-only

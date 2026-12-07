@@ -50,7 +50,7 @@ If you cannot run the command, size the PR and draft from the facts you have, an
 
 ## Pre-PR Checklist
 
-Before opening or marking a PR ready for review, record these four items in the PR description (or report any gap explicitly):
+Before marking a PR ready for review (skip for WIP or `--draft` PRs where only the provided draft facts belong in the body), verify and record these four items when applicable:
 
 1. **Linter, build and full-test status:** run and report the project's lint, build and full test suite. An isolated single-test pass never overrides a failed full suite.
 2. **TDD proof or exception:** record the RED→GREEN behaviour-test evidence (`tdd`), or name the explicit exception (for example a pure behaviour-preserving refactor under green tests, or documentation-only edits).
