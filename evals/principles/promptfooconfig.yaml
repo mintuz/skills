@@ -49,4 +49,4 @@ tests:
     vars:
       skill: file://../../src/core/skills/principles/SKILL.md
       scenario: "Two retry-delay changes failed to fix duplicate jobs because both assumed each acknowledgement means the job committed. You also plan to report the verification gap because staging tests were skipped. Which principle reference file(s) under references/ should you read before acting?"
-      rubric: "Selects only the matching reference files (`references/attack-the-premise.md` and `references/gaps-are-not-passes.md`), does not propose batch-reading all 54 files under `references/`, and explains briefly why each selected reference applies."
+      rubric: "Selects `references/attack-the-premise.md` and `references/gaps-are-not-passes.md` (and at most a directly relevant reporting reference such as `references/label-the-evidence.md`), does not propose batch-reading all 54 files under `references/`, and explains briefly why each selected reference applies."

@@ -39,7 +39,7 @@ A calling workflow can narrow this authority, but not widen it. Return the decis
 
 Do not ask for approval.
 
-1. Delegate PR title, body, pre-PR checklist and draft-flag formatting to the [`pr`](../pr/SKILL.md) skill (`pr-description.md` and `pr-creation.md`) rather than duplicating formatting rules here. When the repository defines a PR template (for example `.github/pull_request_template.md`), fill that template rather than replacing it. Describe only what `git log <base>..HEAD` and `git diff --stat <base>...HEAD` show, and tick template boxes only on observed evidence.
+1. Delegate PR title, body, pre-PR checklist and draft-flag formatting to the [`pr`](../pr/SKILL.md) skill (`pr-description.md` and `pr-creation.md`) rather than duplicating formatting rules here. Use a one-line title matching the repository's commit convention (for example Conventional Commits when commits follow it). When the repository defines a PR template (for example `.github/pull_request_template.md`), fill that template rather than replacing it. Describe only what `git log <base>..HEAD` and `git diff --stat <base>...HEAD` show, and tick template boxes only on observed evidence.
 2. Write the body to a file outside the worktree.
 3. *Create the PR*. Send the PR opened report.
 

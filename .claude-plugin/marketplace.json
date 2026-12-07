@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "core",
-      "version": "8.0.1",
+      "version": "8.0.2",
       "source": "./src/core",
       "description": "Core Agents and skills that aid software development workflows",
       "skills": [
