@@ -10,11 +10,11 @@ description: "USE WHEN writing, fixing or reviewing plain CSS or Sass for a web 
 1. Read the stylesheets the change touches, the custom-property scale, the utilities, and any
    README rule about load order or files you must not edit.
 2. If the person asks for a review or findings, report and change nothing
-   (`principle-investigate-read-only`). If the request covers all stylesheets, state which files
-   and selectors you covered and which you left out (`principle-state-the-scope`).
+   (`core:principles`: `investigate-read-only`). If the request covers all stylesheets, state which files
+   and selectors you covered and which you left out (`core:principles`: `state-the-scope`).
 3. Take sizes and colours from the custom-property scale. If the request names a pixel value, use
    the step that equals it. Add a step to the scale only when none fits. Never put a raw number in
-   a component (`principle-reuse-before-building`, `principle-derive-from-one-owner`). If the
+   a component (`core:principles`: `reuse-before-building`, `core:principles`: `derive-from-one-owner`). If the
    project has no scale, write the value in `rem` and do not create a scale.
 
 ## When a rule loses to another
@@ -33,7 +33,7 @@ work around a third-party stylesheet.
   (for example, when the provider drops or changes its rule). Do not copy the foreign ID selector.
   If the foreign declaration is itself `!important`, put yours in a cascade layer instead.
 - If you find a reactive `!important` in code you own, make the rule win another way, then delete
-  the `!important` (`principle-fix-root-causes`). Keep the proactive `!important` on `u-`
+  the `!important` (`core:principles`: `fix-root-causes`). Keep the proactive `!important` on `u-`
   utilities.
 - In the explanation, say why the other rule won (for example, its ID outranks your class) and why
   yours now wins. For the boundary exception, say that an important declaration beats a normal one
@@ -57,7 +57,7 @@ Read [units-and-spacing.md](references/units-and-spacing.md) when you choose a u
   flex parent, or a stack rule `.stack > * + * { margin-block-start: … }`.
 - If a component has an outer margin, delete the declaration. Do not set it to `0`, add a
   `:last-child` reset, or add a context override such as `.sidebar .card { margin-bottom: 0; }`
-  (`principle-subtract-before-you-add`).
+  (`core:principles`: `subtract-before-you-add`).
 - In the explanation, name the cause of each spacing problem, for example a parent with no `gap`
   or a component's own outer margin.
 
@@ -67,7 +67,7 @@ Read [units-and-spacing.md](references/units-and-spacing.md) when you choose a u
   when you mean every value it sets.
 - If a shorthand has wiped a value, replace the shorthand with the longhands you meant. Do not
   re-declare the lost value after it. Do not fold the lost value into the shorthand
-  (`principle-fix-root-causes`).
+  (`core:principles`: `fix-root-causes`).
 - In the explanation, name the properties the shorthand reset. Say that a shorthand resets every
   property it covers but does not name to its initial value.
 
@@ -118,7 +118,7 @@ freeze deploys or rewrite the whole stylesheet.
 
 ## Deleting styles that look unused
 
-A class missing from a search is not proof that nothing uses it (`principle-observe-dont-infer`).
+A class missing from a search is not proof that nothing uses it (`core:principles`: `observe-dont-infer`).
 Read [refactoring.md](references/refactoring.md) first.
 
 1. Search the markup, templates and scripts, including class names built at run time (template
@@ -133,8 +133,8 @@ Read [refactoring.md](references/refactoring.md) first.
 3. Delete a rule only after two to three months of production logs show no request for it, and
    only after one test request has been seen to arrive. Zero requests is evidence, not proof:
    caches, a Content Security Policy `img-src` rule and service workers can drop beacon requests
-   (`principle-gaps-are-not-passes`). Delete in small steps that can each be reverted
-   (`principle-sequence-verifiable-units`).
+   (`core:principles`: `gaps-are-not-passes`). Delete in small steps that can each be reverted
+   (`core:principles`: `sequence-verifiable-units`).
 4. In the report, give each item below for every suspect rule, even when it repeats for another
    rule:
    - whether you kept it and why, quoting the file and the expression that builds a run-time class
@@ -153,4 +153,4 @@ Read [refactoring.md](references/refactoring.md) first.
 Check the CSS you wrote against every rule above. In the report, name each file you changed, say
 what changed and why it works, and name the values you deliberately kept (for example, a `px`
 border). If you did not see the page in a browser, say that the rendering was not checked
-(`principle-label-the-evidence`).
+(`core:principles`: `label-the-evidence`).

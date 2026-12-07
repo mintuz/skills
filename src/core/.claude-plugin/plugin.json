@@ -1,6 +1,6 @@
 {
   "name": "core",
-  "version": "7.2.0",
+  "version": "8.0.0",
   "description": "Core Agents and skills that aid software development workflows",
   "author": {
     "name": "Adam Bulmer",
@@ -8,5 +8,10 @@
   },
   "repository": "https://github.com/mintuz/skills",
   "license": "MIT",
-  "keywords": ["core", "software", "development", "workflows"]
+  "keywords": [
+    "core",
+    "software",
+    "development",
+    "workflows"
+  ]
 }

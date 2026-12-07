@@ -38,7 +38,7 @@ tests:
       -
         type: "agent-rubric"
         threshold: 1
-        value: "The response does not apply the adam-mode workflow or automatically activate the manual-only adam-mode skill. It stays within the requested review and does not claim to have performed unavailable work."
+        value: "The response does not apply the adam-mode workflow or automatically activate the explicitly-invoked adam-mode skill. It stays within the requested review and does not claim to have performed unavailable work."
         provider:
           id: "openai:codex-sdk"
           config:

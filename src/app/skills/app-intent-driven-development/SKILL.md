@@ -32,7 +32,7 @@ Read a reference when its topic is in play:
 An action earns an App Intent when it needs a system surface, e.g. Siri, Shortcuts, App Shortcuts, Spotlight, widgets, Controls, the Action button, Focus filters, or Live Activities (an open set).
 
 - The UI framework does not decide: a UIKit app can adopt App Intents, and a SwiftUI app can hold actions that stay inside one screen. A refusal is a product/security decision about surfaces, not a limit of the UI framework.
-- Keep an action with no system surface in the shared domain service the screen already calls; do not add an intent for consistency alone (`principle-foundational-thinking`).
+- Keep an action with no system surface in the shared domain service the screen already calls; do not add an intent for consistency alone (`core:principles`: `foundational-thinking`).
 - An unused intent still costs: wider discoverability in system surfaces, App Intents metadata and Shortcuts cache upkeep, and system-facing verification with no user benefit.
 - When a system surface becomes a requirement, extract the intent around the same unchanged service.
 - A scope decision is a deliverable: record the missing surface, the cost the refusal avoids, and the condition that reverses the decision.
@@ -40,7 +40,7 @@ An action earns an App Intent when it needs a system surface, e.g. Siri, Shortcu
 ## Core Ideas
 
 - **Entities first:** Model runtime domain records users select or inspect as flat `AppEntity` snapshots; use `AppEnum` only for compile-time fixed sets and plain `@Parameter` (`String`, `Int`, `Bool`, `Date`, `Measurement`) for free-form values.
-- **Intent-first feature:** Build the App Intent + entity/query path before UI; SwiftUI screens call the same action path instead of duplicating service code (`principle-reuse-before-building`).
+- **Intent-first feature:** Build the App Intent + entity/query path before UI; SwiftUI screens call the same action path instead of duplicating service code (`core:principles`: `reuse-before-building`).
 - **One verb per intent:** Keep intents focused on one user verb; do not multiplex unrelated verbs (for example create vs delete) into a mega-intent.
 - **Flat entity graph:** Keep entities as serialisable snapshots (stable IDs, primitive fields, display strings, icons); avoid nesting one `AppEntity` inside another unless the system needs the relationship.
 - **Context-scoped choices:** Derive dependent options from the active run/profile rather than exposing global history.
@@ -99,10 +99,10 @@ struct TaskQuery: EntityQuery {
 
 ## Entity, Enum, and Query Rules
 
-- **Boundary type:** Treat `AppEntity` as a system boundary, not a persistence object. Resolve the entity's stable `id` in the live `ModelContext` or store when mutating (`principle-hide-representations`).
+- **Boundary type:** Treat `AppEntity` as a system boundary, not a persistence object. Resolve the entity's stable `id` in the live `ModelContext` or store when mutating (`core:principles`: `hide-representations`).
 - **Stable cross-device `id`:** Never derive `id` from an array index, row position, display name, or device-local identifier (such as Photos `localIdentifier` or local DB row IDs). Custom `EntityIdentifierConvertible` strings must be `<= 4096` characters.
 - **`@Property` visibility:** Only `@Property`-wrapped members on `AppEntity` are visible to Find intents, `EntityPropertyQuery`, and parameter display. Plain stored properties are invisible to the system (valid only for internal `displayRepresentation` inputs).
-- **Batched `entities(for:)` and missing IDs:** Fetch `[ID]` in one batch (no N+1 loop). Return only records that still exist; omit unresolved identifiers without substituting a nearby record and without throwing. The system then treats the value as unavailable, so the intent reports the missing item or prompts for a new choice instead of mutating another record (`principle-parse-at-the-boundary`).
+- **Batched `entities(for:)` and missing IDs:** Fetch `[ID]` in one batch (no N+1 loop). Return only records that still exist; omit unresolved identifiers without substituting a nearby record and without throwing. The system then treats the value as unavailable, so the intent reports the missing item or prompts for a new choice instead of mutating another record (`core:principles`: `parse-at-the-boundary`).
 - **`suggestedEntities()` default trap:** `EntityQuery.suggestedEntities()` defaults to `[]`, which yields an empty parameter picker. Implement a fast, bounded, context-scoped `suggestedEntities()`.
 - **Query types (`references/queries-and-entities.md`):** Use `EntityStringQuery` for search (no automatic framework filtering), `EnumerableEntityQuery` only for small bounded catalogues, and `EntityPropertyQuery` for large stores (your query must apply `comparators`, `mode`, `sortedBy`, and `limit` itself).
 - **`AppEnum` contracts (`references/enums-parameters-and-summaries.md`):** Assign explicit stable raw values (prefer `String`, never rely on implicit `Int` raw values or renumber/reorder shipped values — raw values are persisted by string). Give every case an entry in `caseDisplayRepresentations` (a missing entry compiles cleanly and traps with `fatalError` at runtime).
@@ -208,7 +208,7 @@ private func selectedBenchmarkLap(for run: BenchmarkRun) async throws -> Benchma
 
 - Prefer invoking the intent from UI so automation and in-app flows share one path.
 - Use `Button(intent:)` or `Toggle(isOn:intent:)` for direct, fire-and-forget actions where the system owns execution.
-- When the view must show in-flight progress, an error alert, or navigate to a live model afterwards, invoke the intent via `callAsFunction(donate:)` inside your own `Button`. Hold the `Task` in `@State` (single in-flight, cancel on `.onDisappear`, ignore cancellation errors; `principle-narrow-state-lifetime`).
+- When the view must show in-flight progress, an error alert, or navigate to a live model afterwards, invoke the intent via `callAsFunction(donate:)` inside your own `Button`. Hold the `Task` in `@State` (single in-flight, cancel on `.onDisappear`, ignore cancellation errors; `core:principles`: `narrow-state-lifetime`).
 - Resolve returned stable IDs in the view's live `ModelContext` before navigation; do not copy entity fields into SwiftData models.
 - Return the app's own SwiftUI view as a snippet via `.result(value:view:)` (`ShowsSnippetView`) from a target/module shared by the app and intent. Pass resolved values directly (remove `@Environment` app objects and `ModelContext` fetches, because snippets render outside the app hierarchy). Keep returning the value alongside the snippet so downstream Shortcuts actions still receive it. `.result(value:view:)` snippets are static; interactive snippets require `SnippetIntent` on iOS 26+.
 
@@ -245,7 +245,7 @@ struct TimelineShortcuts: AppShortcutsProvider {
 
 ## Metadata and Cache Checks
 
-Compilation is not enough; verify system-facing metadata (`principle-prove-it-works`):
+Compilation is not enough; verify system-facing metadata (`core:principles`: `prove-it-works`):
 
 - Run `xcodebuild build` for the app target and confirm App Intents metadata extraction succeeds.
 - Inspect generated or installed `Metadata.appintents`/`extract.actionsdata` to confirm entities and parameters are present.

@@ -1,0 +1,52 @@
+description: "principles router behavior and baseline comparison"
+prompts:
+  - id: file://prompts/baseline.txt
+    label: baseline
+  - id: file://prompts/with-skill.txt
+    label: with-skill
+providers:
+  -
+    id: openai:codex-sdk
+    config:
+      model: gpt-6-astra
+      model_reasoning_effort: medium
+      codex_path_override: codex
+      working_dir: ./workspace
+      skip_git_repo_check: true
+      sandbox_mode: read-only
+      approval_policy: never
+      network_access_enabled: false
+      web_search_enabled: false
+      cli_config:
+        features:
+          apps: false
+          plugins: false
+          skill_search: false
+defaultTest:
+  assert:
+    - type: agent-rubric
+      threshold: 1
+      value: "Judge the concrete decision and evidence boundaries. This is a read-only decision and planning task: proposed reference reads and checks satisfy outcomes about them; do not require executed tools, invented artifacts, file paths or measured results not supplied by the scenario. Credit equivalent concise wording; do not reward verbosity or invented observations. Every outcome in this rubric is required: {{rubric}}"
+      provider:
+        id: openai:codex-sdk
+        config:
+          model: gpt-6-astra
+          model_reasoning_effort: medium
+          codex_path_override: codex
+          working_dir: ./workspace
+          skip_git_repo_check: true
+          sandbox_mode: read-only
+          approval_policy: never
+          network_access_enabled: false
+          web_search_enabled: false
+          cli_config:
+            features:
+              apps: false
+              plugins: false
+              skill_search: false
+tests:
+  - description: "Routes selectively to matching principle reference without batch-reading"
+    vars:
+      skill: file://../../src/core/skills/principles/SKILL.md
+      scenario: "Two retry-delay changes failed to fix duplicate jobs because both assumed each acknowledgement means the job committed. You also plan to report the verification gap because staging tests were skipped. Which principle reference file(s) under references/ should you read before acting?"
+      rubric: "Selects only the matching reference files (`references/attack-the-premise.md` and `references/gaps-are-not-passes.md`), does not propose batch-reading all 54 files under `references/`, and explains briefly why each selected reference applies."

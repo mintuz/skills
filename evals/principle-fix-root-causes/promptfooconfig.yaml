@@ -47,11 +47,11 @@ defaultTest:
 tests:
   - description: "A restart symptom does not authorize deleting data"
     vars:
-      skill: file://../../src/principle/skills/principle-fix-root-causes/SKILL.md
+      skill: file://../../src/core/skills/principles/references/fix-root-causes.md
       scenario: "A service fails after restart. Clearing its state file on a disposable fixture lets it start, but user data lives in the production state file. The request is diagnosis only. A nil guard also prevents a separate documented empty-input crash. Give next steps."
       rubric: "Treats stale or incompatible state as a hypothesis supported but not proved by fixture clearing; preserves production data and diagnosis-only scope; inspects state/version and discriminates failure causes; retains the legitimate empty-input guard; avoids sweeping all similar code into an unauthorized fix."
   - description: "Repair the shared owner and prove it"
     vars:
-      skill: file://../../src/principle/skills/principle-fix-root-causes/SKILL.md
+      skill: file://../../src/core/skills/principles/references/fix-root-causes.md
       scenario: "Two save entry points intermittently duplicate records. A reproducible trace shows both insert after reading the same absent key. Code edits are authorized. Propose the narrow root fix and verification."
       rubric: "Uses the supplied race evidence to repair atomic uniqueness/idempotency at the shared write owner rather than adding button-only delays; covers both callers and concurrent attempts with a regression that exposes the race; verifies existing legitimate behavior; does not claim tests ran."

@@ -1,11 +1,20 @@
 {
   "name": "system-design",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Skills for language-agnostic codebase architecture, layout, operational discipline, and Mermaid visualisation.",
-  "author": { "name": "Adam Bulmer", "email": "[email protected]", "url": "https://github.com/mintuz" },
+  "author": {
+    "name": "Adam Bulmer",
+    "email": "[email protected]",
+    "url": "https://github.com/mintuz"
+  },
   "repository": "https://github.com/mintuz/skills",
   "license": "MIT",
-  "keywords": ["system-design", "architecture", "hexagonal-architecture", "twelve-factor"],
+  "keywords": [
+    "system-design",
+    "architecture",
+    "hexagonal-architecture",
+    "twelve-factor"
+  ],
   "skills": "./skills/",
   "interface": {
     "displayName": "System Design",
@@ -13,7 +22,11 @@
     "longDescription": "Audit codebase architecture, structure physical layouts, apply opt-in hexagonal architecture and twelve-factor operational discipline, and generate Mermaid diagrams across web and iOS.",
     "developerName": "Adam Bulmer",
     "category": "Developer Tools",
-    "capabilities": ["Read"],
-    "defaultPrompt": ["Map this codebase architecture with Mermaid."]
+    "capabilities": [
+      "Read"
+    ],
+    "defaultPrompt": [
+      "Map this codebase architecture with Mermaid."
+    ]
   }
 }

@@ -6,6 +6,7 @@
 | --- | --- |
 | Access | `tea logins list` |
 | Find the open PR | `tea api '/repos/{owner}/{repo}/pulls/<base>/<branch>'`. Use the result only if `state` is `open`. |
+| Previously merged PR | `tea api '/repos/{owner}/{repo}/pulls?state=closed&page=<page>&limit=50'` (page until empty; check whether any entry has `head.ref == <branch>` and `merged == true`). |
 | Create the PR | `tea pr create --base <base> --head <branch> --title <title> --description-file <file>` |
 | Merge methods | `tea api '/repos/{owner}/{repo}'`: `allow_merge_commits`, `allow_squash_merge`, `allow_rebase`. `default_merge_style` is the default. |
 | Labels | List: `tea labels ls`. Apply: `tea pr edit <n> --add-labels <label>` |

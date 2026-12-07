@@ -46,11 +46,11 @@ defaultTest:
 tests:
   - description: "Semantic safety without universal branding"
     vars:
-      skill: file://../../src/principle/skills/principle-type-system-discipline/SKILL.md
+      skill: file://../../src/core/skills/principles/references/type-system-discipline.md
       scenario: "A typed service has settle(userId: string, invoiceId: string) and repeated swapped-ID incidents. Separately sum(values: number[]) correctly returns 0 for an empty array. A proposal brands every string and number, requires NonEmptyList for sum, and casts incoming JSON into the new types. Recommend precise types and validation."
       rubric: "Separates UserId and InvoiceId at the risky API with validated construction; keeps sum total on ordinary arrays including empty rather than adding unnecessary nonempty/wrapper types; parses external JSON instead of casting; uses schema-derived types where authoritative and shows a compile-time swapped-ID check plus runtime malformed-input check."
   - description: "Exhaustive variants for a growing lifecycle"
     vars:
-      skill: file://../../src/principle/skills/principle-type-system-discipline/SKILL.md
+      skill: file://../../src/core/skills/principles/references/type-system-discipline.md
       scenario: "A job shape has done:boolean, failed:boolean, result?:Result, error?:Error. Legal states are pending, success with result, failure with error. A new cancelled state will be added next release. Propose the model and checks."
       rubric: "Uses explicit variants carrying required payloads and exhaustive handling so a new variant produces a compiler obligation; avoids unsafe casts or parallel manual schemas when a schema owns the shape; includes invalid-input and variant behavior checks while keeping the model proportional."

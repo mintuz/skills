@@ -9,7 +9,7 @@ For a page or widget not built with React, use the `frontend-testing` skill. For
 
 ## Core rules
 
-Test behaviour through public APIs: props in, rendered DOM out (`principle-test-behavior-not-implementation`). For each assertion, name a plausible wrong implementation that would still pass. Write the assertion that fails on it.
+Test behaviour through public APIs: props in, rendered DOM out (`core:principles`: `test-behavior-not-implementation`). For each assertion, name a plausible wrong implementation that would still pass. Write the assertion that fails on it.
 
 - Query by accessible role, label or visible text.
 - Add `{ name }` to `getByRole` only when the element has an accessible name. Content names a `button`, `link` or `heading`. `aria-label` or `aria-labelledby` names an element whose role accepts an author-supplied name. A plain `<li>` takes no name from its text, so query it by that text.
@@ -21,7 +21,7 @@ Test behaviour through public APIs: props in, rendered DOM out (`principle-test-
 
 ## Project libraries
 
-Use the runner, matchers and helpers the project already has. Do not add a testing dependency that nobody asked for (`principle-reuse-before-building`).
+Use the runner, matchers and helpers the project already has. Do not add a testing dependency that nobody asked for (`core:principles`: `reuse-before-building`).
 
 - If `@testing-library/user-event` is installed, create `userEvent.setup()` in each test. If not, use `fireEvent` and say that `user-event` models the interaction more closely.
 - If the setup registers jest-dom matchers, use them, such as `toBeInTheDocument()`. If not, assert absence with `toBeNull()` and text with `textContent`.
@@ -35,7 +35,7 @@ A request crosses that boundary when it needs a real network, a real email or a 
 
 1. Say it is end-to-end work. Name each external system from the request that it crosses.
 2. Recommend a browser-driven tool by name, such as Playwright or Cypress, for the journey.
-3. Name each slice RTL can still cover with the network boundary mocked: its component and the behaviour to assert (`principle-state-the-scope`).
+3. Name each slice RTL can still cover with the network boundary mocked: its component and the behaviour to assert (`core:principles`: `state-the-scope`).
 
 Do not offer a test that fakes those external systems as an equivalent of the journey.
 
@@ -76,7 +76,7 @@ Write every assertion the supplied facts support, and keep that runnable test in
 
 1. Name the minimum contract in two parts: how the code signals the outcome (for example, a callback that rejects), and how a test can observe it (its role, its text or the callback it fires).
 2. Leave only that path as a `test.todo` that states what is needed.
-3. Continue the other work (`principle-never-block-on-the-human`).
+3. Continue the other work (`core:principles`: `never-block-on-the-human`).
 
 Do not invent copy, a role or a test id and assert it as though it was supplied. Do not delete the supported assertions because one path is undefined.
 

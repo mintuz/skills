@@ -18,7 +18,7 @@ Return complete, type-correct code for each behaviour you claim, including event
 | Feature structure, imports, endpoint schemas, fetchers and hooks, permissions or HTTP errors | [structure-api.md](references/structure-api.md) |
 | Rendering, subscriptions, memoisation, deferred rendering, code loading or preloading | [performance.md](references/performance.md) |
 
-Apply `principle-derive-from-one-owner`, `principle-reuse-before-building`, `principle-model-the-domain`, `principle-type-system-discipline`, `principle-hide-representations` and `principle-narrow-state-lifetime` within their own triggers and exclusions.
+Apply `core:principles` (`derive-from-one-owner`, `reuse-before-building`, `model-the-domain`, `type-system-discipline`, `hide-representations` and `narrow-state-lifetime`) within their own triggers and exclusions.
 
 Render purity is a React rule, not the domain-purity principle. React types (`ReactNode`, ref props, typed actor refs) may cross component boundaries inside UI integration code. Do not let them enter framework-independent domain or API code. Put state in the nearest common UI owner that needs it. Put a temporal lifecycle (a request answer, retry, cancellation, polling, optimistic update or drag) in an actor, and follow `web:xstate`.
 
@@ -27,9 +27,9 @@ Render purity is a React rule, not the domain-purity principle. React types (`Re
 For a permission change, open the role fetcher and the HTTP wrapper that the action uses before you finish. Repair each conflict with the rules below in the same change, not only in the reply. Do not change unrelated endpoints.
 
 - A UI permission check only controls what the UI shows. It cannot stop a crafted request. In the reply, state both facts and state that the server must authenticate the actor, authorise each mutation for that actor and resource, and refuse with 403 before it changes data.
-- Put each permission rule in a plain exported function outside components, such as `canInvite(user)`. When access depends on a specific resource, include resource ownership in the predicate. Return `false` when there is no user. The component calls that same function. Test the function directly, without rendering React (`principle-keep-the-core-pure`).
+- Put each permission rule in a plain exported function outside components, such as `canInvite(user)`. When access depends on a specific resource, include resource ownership in the predicate. Return `false` when there is no user. The component calls that same function. Test the function directly, without rendering React (`core:principles`: `keep-the-core-pure`).
 - Call the action from its event handler. Show a rejected 403 as a visible failure in the component where the action happened. For a 403, do not sign the user out, clear the session or redirect; if the wrapper does, repair it. A 401 still signs the user out.
-- Use the Fetch API, never axios. The wrapper checks `response.ok`. The fetcher parses the JSON body from `unknown` into the app's type. On this path, replace an existing `as` cast with a parser that narrows the value with `typeof` and `in` checks. Parse an unknown role or permission to an explicit unknown value that grants nothing and differs from each real role (`principle-parse-at-the-boundary`).
+- Use the Fetch API, never axios. The wrapper checks `response.ok`. The fetcher parses the JSON body from `unknown` into the app's type. On this path, replace an existing `as` cast with a parser that narrows the value with `typeof` and `in` checks. Parse an unknown role or permission to an explicit unknown value that grants nothing and differs from each real role (`core:principles`: `parse-at-the-boundary`).
 
 ## State and Effects
 

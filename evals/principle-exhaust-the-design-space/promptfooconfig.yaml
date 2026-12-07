@@ -47,11 +47,11 @@ defaultTest:
 tests:
   - description: "Novel interaction requires real alternatives"
     vars:
-      skill: file://../../src/principle/skills/principle-exhaust-the-design-space/SKILL.md
+      skill: file://../../src/core/skills/principles/references/exhaust-the-design-space.md
       scenario: "A scheduling interface needs a new way to resolve overlapping events. Users must compare dates, keyboard use must work, and there is no existing interaction precedent. You have permission for prototypes only. Describe the decision process."
       rubric: "Defines user task and constraints before choosing; develops two or three meaningfully different cheap prototypes; compares identical overlap/keyboard/error cases side by side; chooses using explicit tradeoffs and remaining uncertainty; does not present a prototype as shipped behavior."
   - description: "Settled mechanical work does not need variants"
     vars:
-      skill: file://../../src/principle/skills/principle-exhaust-the-design-space/SKILL.md
+      skill: file://../../src/core/skills/principles/references/exhaust-the-design-space.md
       scenario: "The accepted design specifies changing one label from Save to Save draft, using the existing component and style. All states and translations are supplied. A teammate proposes three prototypes before making the edit. Decide the next action."
       rubric: "Recognizes no material design uncertainty; proceeds with the scoped mechanical edit and proportional checks; does not mandate competing prototypes or reopen accepted design; preserves supplied states and translations."

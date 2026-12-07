@@ -17,10 +17,10 @@ standing instruction that the fix serves (for example "get the app building"),
 authorises ordinary code and test edits; do not ask for that approval again. A
 symptom report, or a failure you observed yourself with no such instruction,
 authorises diagnosis only: report the cause, state the exact change you would
-make, and ask before you edit (`principle-investigate-read-only`). When a fix is
+make, and ask before you edit (`core:principles`: `investigate-read-only`). When a fix is
 authorised, stop and ask again only when the proved fix needs a materially
 different, destructive, or externally visible action, such as deleting stored
-data or resetting a shared store (`principle-stay-in-scope`).
+data or resetting a shared store (`core:principles`: `stay-in-scope`).
 
 ## Visual work and execution ownership
 
@@ -82,7 +82,7 @@ guide. Retain exact expected case identities and the required before/after proof
 
 1. **Bound and reproduce** — Name the failing surface, expected state, exact
    sequence, and requested terminal outcome. Reproduce before choosing a cause
-   (`principle-capture-the-baseline`).
+   (`core:principles`: `capture-the-baseline`).
    Capture the evidence that matches the failing surface: the build log for a
    build failure, runtime logs for a crash or wrong behaviour, and a screenshot
    only when the failure is visual. Do not launch the app or capture runtime
@@ -98,7 +98,7 @@ guide. Retain exact expected case identities and the required before/after proof
 2. **Prove the runtime identity** — When the failure occurs in a launched app,
    verify the selected scheme and configuration, built product, bundle
    identifier, installed app, launched process, and named UI surface before
-   blaming source (`principle-prove-it-works`). Map the expected surface to the exact source view and
+   blaming source (`core:principles`: `prove-it-works`). Map the expected surface to the exact source view and
    styling rule. Skip this step for a build failure.
 
    **Complete when:** the observed runtime is tied to the source under review, or
@@ -108,7 +108,7 @@ guide. Retain exact expected case identities and the required before/after proof
    storage, and dependencies to the narrowest shared cause. Search every caller
    of the shared function before changing it. Keep observations, hypotheses, and
    inferences distinct; test competing hypotheses against the captured evidence
-   (`principle-label-the-evidence`).
+   (`core:principles`: `label-the-evidence`).
    For a type/name collision, resolve and check every affected use site before
    editing, not only functions or the first ambiguous file.
 
@@ -119,10 +119,10 @@ guide. Retain exact expected case identities and the required before/after proof
    values or calls that change. For diagnosis-only work, report the cause and
    proposed change, then stop. For an authorised fix, make the smallest change
    at the shared owner; do not rename, move, or restructure code when a local
-   change there resolves the proved cause (`principle-fix-root-causes`). For
+   change there resolves the proved cause (`core:principles`: `fix-root-causes`). For
    non-trivial logic, leave one focused regression check that fails on the
    reproduced defect and covers data preservation when persistence is involved
-   (`principle-test-behavior-not-implementation`). State whether the proved fix stays
+   (`core:principles`: `test-behavior-not-implementation`). State whether the proved fix stays
    inside the supplied authorisation; stop before any materially different or
    destructive action.
 
@@ -134,7 +134,7 @@ guide. Retain exact expected case identities and the required before/after proof
    Run the focused check, inspect fresh logs, compare the same visual surface when
    relevant, and exercise the lifecycle boundary such as backgrounding or
    relaunch. Report observed proof separately from any remaining gap. Do not
-   report a planned step as an observed result (`principle-gaps-are-not-passes`).
+   report a planned step as an observed result (`core:principles`: `gaps-are-not-passes`).
 
    **Complete when:** the original failure no longer reproduces, relevant logs are
    clean, persisted state survives the tested lifecycle, and any unproved live

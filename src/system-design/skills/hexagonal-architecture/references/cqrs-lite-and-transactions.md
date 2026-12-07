@@ -17,7 +17,7 @@ CQRS-lite uses the same backing database with two distinct access paths:
 ### Keeping business meaning pure on the read side
 
 - **Query adapters fetch raw joined rows** and live outside beside the persistence technology. They intentionally bypass write repositories.
-- **Pure inside functions interpret business meaning** on those rows when a rule matters (for example, `isOverdue(dueDate, now)` or `remainingBudget(budget, spent)`). Pass `now` and any thresholds as explicit arguments (`principle-keep-the-core-pure`).
+- **Pure inside functions interpret business meaning** on those rows when a rule matters (for example, `isOverdue(dueDate, now)` or `remainingBudget(budget, spent)`). Pass `now` and any thresholds as explicit arguments (`core:principles`: `keep-the-core-pure`).
 - **Driving adapters handle display-only formatting** (currency symbols, localised dates, pagination envelopes, HTTP JSON).
 - Test query adapters with narrow integration tests against a real per-test database, and test pure read-interpretation functions directly with fast unit tests.
 
@@ -41,7 +41,7 @@ Transaction mechanics belong in driven adapters; defining **what must commit ato
    - The use case handles `'conflict'` explicitly (for example, returning a `concurrent-change` domain/application result that the driving adapter maps to HTTP `409`).
    - The domain model remains completely unaware of database transactions and versions.
 
-### Protecting multi-step external effects (`principle-make-operations-idempotent`)
+### Protecting multi-step external effects (`core:principles`: `make-operations-idempotent`)
 
 Never combine a live external side effect (such as charging a payment provider) inside a database transaction, and never issue an unguarded external call before persisting durable local intent:
 

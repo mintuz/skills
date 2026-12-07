@@ -37,6 +37,8 @@ a migration. Return here to execute and interpret the real result.
 
 ## 2. Build and Test in the Background
 
+- **Pre-flight disk check and single-runner lock:** Before starting an `xcodebuild` or Swift build, check free disk space (`df -h .`) so a low-disk volume does not corrupt DerivedData or fail mid-compile. When multiple agents or sessions can target the same repository or DerivedData path, serialise concurrent `xcodebuild` / `swift test` runs with a single-runner lockfile (for example an atomic `mkdir /tmp/<repo>-xcodebuild.lock` guard with a `trap` to release it) instead of running competing builds in parallel.
+- **Exit-status integrity:** Always set `set -o pipefail` when piping `xcodebuild`, or redirect directly to a log file and capture `$?` directly (`xcodebuild ... > "$LOG" 2>&1`). Never run `xcodebuild ... | tail` without `pipefail`, because `tail`'s zero exit code masks a failed build or test run.
 - Never let `xcodebuild` hold the foreground: a clean build or test run routinely exceeds
   the 600 s command timeout, and a command killed at the timeout leaves no verdict.
 - Start the run in the background, redirect its output to a log file in the scratchpad, and
@@ -69,7 +71,7 @@ a migration. Return here to execute and interpret the real result.
 - Read the verdict from that fresh bundle with
   `xcrun xcresulttool get test-results summary --path <bundle>`. A pass needs the expected
   non-zero test count there, no failure or crash there, `** TEST SUCCEEDED **`, and a zero
-  exit status (`principle-prove-it-works`).
+  exit status (`core:principles`: `prove-it-works`).
 - The log's `✔ Test run with N tests in M suites passed`, with N greater than zero,
   corroborates that count; a pattern that also matches zero proves nothing. A filtered or
   `-quiet` log can omit the line, so never treat its absence alone as the verdict.
@@ -82,7 +84,7 @@ a migration. Return here to execute and interpret the real result.
   workload for comparisons. State the non-UI XCTest authoring-guide gap explicitly
   when using project conventions as the fallback.
 - A run that executed zero tests is not a pass, whatever its exit status
-  (`principle-gaps-are-not-passes`). Suspect the selection before the code: confirm
+  (`core:principles`: `gaps-are-not-passes`). Suspect the selection before the code: confirm
   `-only-testing` still names the current suite and test after any rename, and that the
   target belongs to the test plan.
 - Grep once with the full set of terminal markers: `\*\* BUILD SUCCEEDED \*\*`,
@@ -111,7 +113,7 @@ a migration. Return here to execute and interpret the real result.
 ## 4. Install, Launch, and Drive
 
 - Install the build you just made before launching. Never launch whatever is already on the
-  device: it can come from another branch (`principle-prove-it-works`).
+  device: it can come from another branch (`core:principles`: `prove-it-works`).
   Record revision plus relevant uncommitted-source identity and bind it to the
   actual built, installed and launched product; a matching HEAD alone is insufficient.
 - `simctl install` needs a booted device. Boot the pinned device with
@@ -130,6 +132,7 @@ a migration. Return here to execute and interpret the real result.
   needs a beta Xcode, use the `xcrun` commands with that `DEVELOPER_DIR` instead.
 - When the MCP launch fails with `Failed to spawn xcrun (via disclaimer)`, fall back to
   `xcrun simctl install <udid> <app-path>`, then `xcrun simctl launch <udid> <bundle-id>`.
+- Before attempting any `idb`-backed simulator command, run a preflight check (`command -v idb`). If `idb` is absent or fails to connect, do not spend turns installing or debugging it: fall back immediately to `xcrun simctl` (install, launch, openurl, screenshot) and XCUITest (`xcodebuild test` with UI automation) to drive and verify the app.
 - A deep link (`xcrun simctl openurl <udid> <scheme>://<path>`) or existing
   DEBUG/seed mechanism may establish a screen or fixture precondition. It must
   not replace the public interaction that the claimed journey is meant to prove.
@@ -164,7 +167,7 @@ When Xcode's `DeviceInteraction*` MCP tools are available (and you want Xcode to
 - A freshly erased simulator posts a system banner soon after boot. Wait for the boot with
   `xcrun simctl bootstatus <udid> -b`, then read the accessibility hierarchy and confirm no
   system alert covers the view. Capture only after that check passes; a fixed short delay is
-  not evidence (`principle-observe-dont-infer`).
+  not evidence (`core:principles`: `observe-dont-infer`).
 
 ## Isolation, cleanup and evidence
 
@@ -188,7 +191,7 @@ failed cleanup and unavailable evidence explicitly rather than implying success.
 ## 6. Cadence
 
 - Compile after the domain layer and again after the first view, not once at the end
-  (`principle-sequence-verifiable-units`).
+  (`core:principles`: `sequence-verifiable-units`).
 - Run the test suite once, early, before you declare a change done.
 
 ## Related Skills

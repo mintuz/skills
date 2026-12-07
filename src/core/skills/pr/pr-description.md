@@ -19,6 +19,8 @@ When commits reference issues, enrich the description with:
 
 ## Templates
 
+When the repository defines its own PR template (for example `.github/pull_request_template.md`), fill that template rather than replacing it, and tick checkboxes only on observed evidence. Otherwise choose the template below by PR size:
+
 ### Small PR (1-3 files, up to 100 lines)
 
 ```markdown

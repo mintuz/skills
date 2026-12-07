@@ -10,13 +10,13 @@ Apply the following discipline. The judge and picker compare candidates on these
 - Data structures first. Get the core types right and the code becomes obvious. Trace each dominant access pattern through the proposed structure. If the answer is "we'll add a map / index / cache later", the structure is wrong.
 - Interface depth. Compare the capability hidden behind the public surface relative to the size of that surface. Prefer a simple interface that pulls complexity into the callee, even when the implementation becomes less simple. Keep transport and wire types off the public API; parse into domain types behind the interface.
 - Full contract burden and dependency fidelity. Check non-type obligations (call ordering, lifecycle, dependency construction, retries, partial failure, cancellation, consistency) and classify every cross-boundary dependency on all eight axes—explicitly naming what test substitutes cannot prove—per [`contract-and-dependency-checks.md`](contract-and-dependency-checks.md).
-- Shared state: if two actors might both write, ask "what happens?" If the answer is not "nothing", default to per-actor state with a merge at the read boundary (`principle-separate-before-serializing-shared-state`).
+- Shared state: if two actors might both write, ask "what happens?" If the answer is not "nothing", default to per-actor state with a merge at the read boundary ([separate-before-serializing-shared-state](../../principles/references/separate-before-serializing-shared-state.md)).
 - Make boundaries visible. `not implemented` errors for bodies, `// TODO` pseudocode for tricky logic, doc comments stating intent and invariants. A reader should trace data from input to output by reading types and signatures alone.
-- Encode invariants in types: hard-to-misuse types > runtime checks > prose comments (`principle-encode-lessons-in-structure`).
-- Validate at boundaries and trust types inside (`principle-parse-at-the-boundary`). Business logic as pure functions; the shell stays thin (`principle-keep-the-core-pure`).
+- Encode invariants in types: hard-to-misuse types > runtime checks > prose comments ([encode-lessons-in-structure](../../principles/references/encode-lessons-in-structure.md)).
+- Validate at boundaries and trust types inside ([parse-at-the-boundary](../../principles/references/parse-at-the-boundary.md)). Business logic as pure functions; the shell stays thin ([keep-the-core-pure](../../principles/references/keep-the-core-pure.md)).
 - Single source of truth per invariant. Derive instead of sync.
-- Idempotent state transitions where applicable (`principle-make-operations-idempotent`). Ask what happens if the operation runs twice or crashes halfway.
-- Short call chains. If tracing the flow needs more than three files, flatten the hierarchy (`principle-minimize-reader-load`).
+- Idempotent state transitions where applicable ([make-operations-idempotent](../../principles/references/make-operations-idempotent.md)). Ask what happens if the operation runs twice or crashes halfway.
+- Short call chains. If tracing the flow needs more than three files, flatten the hierarchy ([minimize-reader-load](../../principles/references/minimize-reader-load.md)).
 
 ## Constraint lenses for distinct candidates
 

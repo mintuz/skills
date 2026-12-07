@@ -101,6 +101,15 @@ Script rules:
 
 Write the report from the returned object. Do not let the script write it.
 
+## Antigravity: `invoke_subagent` with `research`
+
+Use read-only `research` sub-agents for both lenses and verifiers, and rely on reactive wakeup rather than polling:
+
+1. Launch all lens nodes in parallel in one turn using `invoke_subagent` with `TypeName: "research"` and distinct `Role` values (for example `Lens: quality`, `Lens: typescript`). End each brief with: "Send only the findings JSON to the caller via `send_message`."
+2. End your turn and wait for reactive wakeup as each lens reports back. Retry a lens with empty or malformed output once; then record it as lost.
+3. Merge the findings in the coordinator.
+4. Launch fresh `research` verifier sub-agents for the unique findings (never reuse a lens sub-agent as its own verifier). When unique findings exceed **15**, batch verifiers into groups of up to 15 (or group closely related low-severity findings cleanly) rather than spawning an unbounded fan-out in one turn. With `thorough`, run 3 verifiers per finding within the same batching cap.
+
 ## Sub-agents without a workflow tool
 
 Use this for OMP, or when Claude Code has no `Workflow` tool.
@@ -108,7 +117,7 @@ Use this for OMP, or when Claude Code has no `Workflow` tool.
 1. Launch every lens as a sub-agent in one message, so that they run in parallel. End each brief with: "Your final message must be only the findings JSON."
 2. Retry a lens with malformed output once. Then record it as lost.
 3. Merge the findings yourself.
-4. Launch one verifier sub-agent for each unique finding, in one message. With `thorough`, launch three for each finding.
+4. Launch one verifier sub-agent for each unique finding, in one message. When unique findings exceed **15**, run verifiers in bounded batches of up to 15 rather than an unbounded fan-out. With `thorough`, launch three for each finding within the same batching cap.
 
 ## Codex: threads or sub-agents
 

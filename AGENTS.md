@@ -4,15 +4,14 @@ This file guides coding agents that work in this repository.
 
 ## Project Overview
 
-This repository is a plugin marketplace for Codex, Claude Code, OMP and Antigravity. It contains eight plugins for software development and personal productivity workflows:
+This repository is a plugin marketplace for Codex, Claude Code, OMP and Antigravity. It contains seven plugins for software development and personal productivity workflows:
 
-- **core** – commit hygiene, refactoring, prompt refinement and branch review
-- **web** – CSS, React, Tailwind, testing, refactoring and design practices
+- **core** – engineering principles router, commit hygiene, refactoring, prompt refinement, testing and branch review
+- **web** – CSS, React, Tailwind, testing and design practices
 - **typescript** – strict, schema-first TypeScript guidance
-- **system-design** – Mermaid diagram generation from code
+- **system-design** – Mermaid diagram generation and architecture auditing
 - **product-management** – decision tracing, meeting briefs, status updates and story PR orchestration
 - **app** – Swift iOS testing, App Intent-first development and SwiftUI architecture
-- **principle** – independent `principle-*` engineering skills
 - **life** – personal life management with the GPS method for goal achievement
 
 ## Plugin Architecture
@@ -52,9 +51,9 @@ evals/<skill-name>/               # Promptfoo suites for each skill
 scripts/                          # Packaging, plugin checks and eval runner
 ```
 
-The eight plugin folders are `core`, `web`, `typescript`, `system-design`, `product-management`, `app`, `life` and `principle`. Keep portable skill instructions separate from host metadata.
+The seven plugin folders are `core`, `web`, `typescript`, `system-design`, `product-management`, `app` and `life`. Keep portable skill instructions separate from host metadata.
 
-The canonical source of a skill is `src/<plugin>/skills/<skill-name>/SKILL.md`. For the current inventory, read [README.md](README.md) and the marketplace catalogues. The `principle` plugin contains the principles. Keep the `principle-*` prefix in their directory names and frontmatter names. Do not add a combined router. Do not remove the prefix during packaging.
+The canonical source of a skill is `src/<plugin>/skills/<skill-name>/SKILL.md`. For the current inventory, read [README.md](README.md) and the marketplace catalogues. Engineering principles live under `src/core/skills/principles/` as one progressive-disclosure router (`SKILL.md`) and 54 reference files (`references/<slug>.md`). Core skills link directly to `../principles/references/<slug>.md` (or `../../principles/references/<slug>.md` from subdirectories); non-core skills cite `core:principles` plus `<slug>`.
 
 ## Agent Definition Format
 
@@ -78,7 +77,7 @@ Agent instructions...
 **Required:** `name`, `description`.
 **Optional:** `tools`, `model` (`sonnet`, `opus` or `haiku`), `color`.
 
-If an agent runs in more than one harness, omit `tools` and `model`, and declare `skills` as a YAML list rather than a comma-separated string. Tool names and model names differ between Claude Code, Codex, OMP and Antigravity. Antigravity requires YAML arrays for list fields and rejects comma-separated strings in agent frontmatter. OMP ignores the `model` of a Claude-format plugin agent.
+If an agent runs in more than one harness, omit `model`, and declare list fields (`skills`, `tools`) as YAML arrays rather than comma-separated strings. Antigravity requires YAML arrays for list fields and rejects comma-separated strings in agent frontmatter. When a cross-harness subagent needs full tool access across harnesses (including Antigravity), declare `subagent: true`, `mainAgent: false`, `inheritCustomizations: true`, and a YAML array of `tools` covering the target harnesses, then validate with `agy plugin validate --strict ./src/<plugin>`. Otherwise omit `tools` when the host default suffices. OMP ignores the `model` of a Claude-format plugin agent.
 
 ## Command Definition Format
 

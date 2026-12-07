@@ -94,7 +94,7 @@ After the findings, report these parts in this order, in every round:
 
 End with one verdict line:
 
-- `VERDICT: no-issues` only when you tried hard to break the work and could not, you can say why it is sound, every claim disposition is `holds`, all three scope-fidelity lines say `none`, and you report zero findings of any severity.
-- `VERDICT: issues-found` when any finding stands, of any severity, including a single nit.
+- `VERDICT: no-issues` only when you tried hard to break the work and could not, you can say why it is sound, every claim disposition is `holds`, all three scope-fidelity lines say `none`, and zero `blocker`, `major` or `minor` findings stand (in round 1, zero findings of any severity including `nit`; after round 2, `nit`-only residuals may be logged as non-blocking notes without blocking `VERDICT: no-issues`).
+- `VERDICT: issues-found` when any `blocker`, `major` or `minor` finding stands, or any `nit` in round 1.
 
 A response without claim dispositions, coverage or the scope-fidelity lines is incomplete. It cannot end in `VERDICT: no-issues`.

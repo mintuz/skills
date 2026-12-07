@@ -20,7 +20,6 @@ codex plugin add system-design@mintuz-skills
 codex plugin add product-management@mintuz-skills
 codex plugin add app@mintuz-skills
 codex plugin add life@mintuz-skills
-codex plugin add principle@mintuz-skills
 ```
 
 To install only some bundles, remove the lines that you do not need. To see the available bundles, run `codex plugin list --marketplace mintuz-skills --available`.
@@ -45,7 +44,6 @@ claude plugin install system-design@mintuz-skills
 claude plugin install product-management@mintuz-skills
 claude plugin install app@mintuz-skills
 claude plugin install life@mintuz-skills
-claude plugin install principle@mintuz-skills
 ```
 
 To install only some bundles, remove the lines that you do not need.
@@ -66,7 +64,6 @@ omp plugin install system-design@mintuz-skills
 omp plugin install product-management@mintuz-skills
 omp plugin install app@mintuz-skills
 omp plugin install life@mintuz-skills
-omp plugin install principle@mintuz-skills
 ```
 
 The default scope is `user`, which makes a plugin available across projects. To limit discovery to one Git project, run the install command inside that project and add `--scope project`. Project scope is not a security sandbox.
@@ -105,7 +102,6 @@ agy plugin install ./src/system-design
 agy plugin install ./src/product-management
 agy plugin install ./src/app
 agy plugin install ./src/life
-agy plugin install ./src/principle
 ```
 
 To install only some bundles, remove the lines that you do not need. To check the installed bundles and their discovered components, run `agy plugin list`.
@@ -123,7 +119,7 @@ Alternatively, load the bundles directly from a local clone across all projects 
 }
 ```
 
-Remove `include_only` to load all eight bundles. When you open this repository itself in Antigravity, `.agents/plugins.json` discovers all bundles under `src/` automatically.
+Remove `include_only` to load all seven bundles. When you open this repository itself in Antigravity, `.agents/plugins.json` discovers all bundles under `src/` automatically.
 
 Each plugin includes `.antigravity-plugin/plugin.json` metadata and, where MCP servers apply, `mcp_config.json`. To validate a bundle locally with Antigravity's plugin loader, run `agy plugin validate ./src/<bundle>`. See the [Antigravity Plugins documentation](https://antigravity.google/docs/plugins) and [Customization discovery](https://antigravity.google/docs/customization-discovery).
 
@@ -158,7 +154,7 @@ This section covers the entry points and the skills that I use every day. The [S
 
 ### `adam-mode`
 
-`adam-mode` is the main entry point. It is manual-only, so call it by name. It matches the request to a playbook, loads the skills that the playbook needs, delegates to `adam-agent` and proves the result before it reports.
+`adam-mode` is the main entry point. Invoke it as `/adam-mode`, name it in your prompt, or ask to work in Adam's style. It matches the request to a playbook, loads the skills that the playbook needs, delegates to `adam-agent` and proves the result before it reports.
 
 It continues without asking on reversible work, such as branches, commits, PRs and CI repair. It stops before a merge, the auto-merge label, a force-push, a data deletion or a message to a person, unless you asked for that action in the session.
 
@@ -363,13 +359,12 @@ The [verification evidence record](evals/verification-skillset-native-results.js
 
 | Plugin | Description |
 | --- | --- |
-| **core** | Core workflows: commits, learning, code review, prompts, PRs, and writing |
-| **web** | Web development with CSS, React, Tailwind, TDD, testing, and design patterns |
+| **core** | Core workflows: engineering principles router, commits, learning, code review, refactoring, prompts, PRs, and writing |
+| **web** | Web development with CSS, React, Tailwind, testing, and design patterns |
 | **typescript** | TypeScript strict mode, schema-first development, and best practices |
 | **system-design** | Language-agnostic architecture auditing, physical layout, hexagonal architecture, twelve-factor discipline, and Mermaid diagrams |
 | **product-management** | Decision tracing, meeting briefs, status updates, story PR orchestration, and design handovers |
 | **app** | Swift iOS development with App Intents, Swift Testing, and SwiftUI architecture |
-| **principle** | Independent engineering principles, each invoked for a specific decision |
 | **life** | Personal life management with the GPS method for goal achievement |
 
 ## Skills
@@ -386,8 +381,10 @@ The [verification evidence record](evals/verification-skillset-native-results.js
 | [`graph-engineering`](src/core/skills/graph-engineering/SKILL.md) | Orchestrate interdependent specs and stories as a contract-first execution graph with a verifier per node |
 | [`record-lesson`](src/core/skills/record-lesson/SKILL.md) | Record a verified project lesson as the smallest rule in AGENTS.md or CLAUDE.md |
 | [`pr`](src/core/skills/pr/SKILL.md) | PR descriptions, sizing, and creation with gh CLI |
+| [`principles`](src/core/skills/principles/SKILL.md) | Progressive-disclosure router for all 54 engineering principles under `references/` |
 | [`pseudocode`](src/core/skills/pseudocode/SKILL.md) | Render module boundaries, signatures, arguments, and a cited call graph for existing or planned code |
 | [`reducer`](src/core/skills/reducer/SKILL.md) | First-principles system simplification with behavioural equivalence proofs |
+| [`refactoring`](src/core/skills/refactoring/SKILL.md) | Refactoring assessment and behaviour-preserving cleanup after tests pass |
 | [`writing-for-agents`](src/core/skills/writing-for-agents/SKILL.md) | Concise agent handovers and skill instructions that preserve scope, evidence and completion conditions |
 | [`writing-for-humans`](src/core/skills/writing-for-humans/SKILL.md) | Draft, edit and review human prose with contextual word bans, medium-specific voice and factual safeguards |
 | [`wtf`](src/core/skills/wtf/SKILL.md) | Re-explain an unclear response in plain, precise UK English |
@@ -406,7 +403,7 @@ The [verification evidence record](evals/verification-skillset-native-results.js
 | [`benchmark-checklist`](src/core/skills/benchmark-checklist/SKILL.md) | Check measurement correctness, repeatability and interpretation |
 | [`correct`](src/core/skills/correct/SKILL.md) | Turn recurring enforceable mistakes into verified structural guards |
 | [`recall`](src/core/skills/recall/SKILL.md) | Recover bounded past context and reconcile it with current evidence |
-| [`adam-mode`](src/core/skills/adam-mode/SKILL.md) | Manual-only. Route a task to Adam's playbooks, principles and skills, and delegate through `adam-agent` |
+| [`adam-mode`](src/core/skills/adam-mode/SKILL.md) | Route a task to Adam's playbooks, principles and skills when requested, and delegate through `adam-agent` |
 | [`teach`](src/core/skills/teach/SKILL.md) | Manual-only. Tutor you to mastery of a topic with Socratic questions, a 0–5 skill map, spaced review and a final assessment |
 | [`architect`](src/core/skills/architect/SKILL.md) | Sketch types, signatures and modules through `arena`, then implement against the agreed sketch |
 | [`arena`](src/core/skills/arena/SKILL.md) | Run independent attempts at one task, judge them on a rubric, pick a base and graft the best parts |
@@ -430,7 +427,6 @@ The `writing-for-humans` [behavioural suite](evals/writing-for-humans/promptfooc
 | [`xstate`](src/web/skills/xstate/SKILL.md) | Typed XState actor lifecycles with legal Mermaid statechart visualisation |
 | [`react-testing`](src/web/skills/react-testing/SKILL.md) | React Testing Library patterns for components, hooks, and context |
 | [`frontend-testing`](src/web/skills/frontend-testing/SKILL.md) | DOM Testing Library patterns for behaviour-driven UI testing |
-| [`refactoring`](src/web/skills/refactoring/SKILL.md) | Refactoring assessment and patterns after tests pass |
 | [`web-design`](src/web/skills/web-design/SKILL.md) | Visual hierarchy, spacing, typography, and UI polish |
 | [`tailwind`](src/web/skills/tailwind/SKILL.md) | Design systems with Tailwind CSS, design tokens, and component libraries |
 | [`browser-testing`](src/web/skills/browser-testing/SKILL.md) | Author real-browser tests and controlled screenshot comparisons with the project's runner |
@@ -494,70 +490,70 @@ The `writing-for-humans` [behavioural suite](evals/writing-for-humans/promptfooc
 
 ## Principles
 
-Each principle is an independent skill under `src/principle/skills/`, with its full `principle-*` name. Invoke the one that is relevant to the decision. No router or global principle mode is required.
+All 54 engineering principles are routed through [`core:principles`](src/core/skills/principles/SKILL.md) and stored as individual reference files under `src/core/skills/principles/references/`. Use the router to match a decision or named slug and load only the matching reference file(s).
 
-| Skill | Focus |
+| Principle | Focus |
 | --- | --- |
-| [`principle-attack-the-premise`](src/principle/skills/principle-attack-the-premise/SKILL.md) | Challenge assumptions shared by failed approaches. |
-| [`principle-build-the-lever`](src/principle/skills/principle-build-the-lever/SKILL.md) | Automate repeated work when reuse earns it. |
-| [`principle-capture-the-baseline`](src/principle/skills/principle-capture-the-baseline/SKILL.md) | Record the before state before changing it. |
-| [`principle-clean-up-what-you-started`](src/principle/skills/principle-clean-up-what-you-started/SKILL.md) | Release only owned resources; keep the evidence. |
-| [`principle-define-done`](src/principle/skills/principle-define-done/SKILL.md) | Give every deliverable a checkable completion criterion. |
-| [`principle-derive-from-one-owner`](src/principle/skills/principle-derive-from-one-owner/SKILL.md) | One owner per fact; derive the rest. |
-| [`principle-earn-every-element`](src/principle/skills/principle-earn-every-element/SKILL.md) | Justify each control or option by a user need. |
-| [`principle-encode-lessons-in-structure`](src/principle/skills/principle-encode-lessons-in-structure/SKILL.md) | Turn verified lessons into structural constraints. |
-| [`principle-exhaust-the-design-space`](src/principle/skills/principle-exhaust-the-design-space/SKILL.md) | Compare alternatives for material uncertainty. |
-| [`principle-experience-first`](src/principle/skills/principle-experience-first/SKILL.md) | Start from the observed user journey. |
-| [`principle-explain-the-number`](src/principle/skills/principle-explain-the-number/SKILL.md) | Report numbers with method and class-matched evidence. |
-| [`principle-fix-root-causes`](src/principle/skills/principle-fix-root-causes/SKILL.md) | Repair the mechanism; rerun the original failure. |
-| [`principle-fix-the-bar-first`](src/principle/skills/principle-fix-the-bar-first/SKILL.md) | Fix selection criteria before evaluating candidates. |
-| [`principle-foundational-thinking`](src/principle/skills/principle-foundational-thinking/SKILL.md) | Build a foundation only when current work needs it. |
-| [`principle-gaps-are-not-passes`](src/principle/skills/principle-gaps-are-not-passes/SKILL.md) | Report skipped or failed checks as gaps. |
-| [`principle-guard-the-context-window`](src/principle/skills/principle-guard-the-context-window/SKILL.md) | Read in bounded slices; search before loading. |
-| [`principle-hide-representations`](src/principle/skills/principle-hide-representations/SKILL.md) | Expose domain concepts, not wire or storage shapes. |
-| [`principle-investigate-read-only`](src/principle/skills/principle-investigate-read-only/SKILL.md) | An investigation changes nothing it studies. |
-| [`principle-judge-with-fresh-eyes`](src/principle/skills/principle-judge-with-fresh-eyes/SKILL.md) | Builders never give the acceptance verdict. |
-| [`principle-keep-secrets-out`](src/principle/skills/principle-keep-secrets-out/SKILL.md) | Keep credentials out of output and repositories. |
-| [`principle-keep-the-core-pure`](src/principle/skills/principle-keep-the-core-pure/SKILL.md) | Pure domain decisions; thin framework wiring. |
-| [`principle-label-the-evidence`](src/principle/skills/principle-label-the-evidence/SKILL.md) | Mark each claim's status, evidence level and source. |
-| [`principle-lead-with-the-answer`](src/principle/skills/principle-lead-with-the-answer/SKILL.md) | Put the answer first, background after. |
-| [`principle-make-operations-idempotent`](src/principle/skills/principle-make-operations-idempotent/SKILL.md) | Handle retries, interruptions and owned cleanup. |
-| [`principle-migrate-callers-then-delete-legacy-apis`](src/principle/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md) | Prove consumer coverage before deleting APIs. |
-| [`principle-minimize-reader-load`](src/principle/skills/principle-minimize-reader-load/SKILL.md) | Collapse layers that own no decision. |
-| [`principle-model-the-domain`](src/principle/skills/principle-model-the-domain/SKILL.md) | Represent legal states, transitions and ownership. |
-| [`principle-narrow-state-lifetime`](src/principle/skills/principle-narrow-state-lifetime/SKILL.md) | Keep mutable state request-owned and short-lived. |
-| [`principle-never-block-on-the-human`](src/principle/skills/principle-never-block-on-the-human/SKILL.md) | Continue authorised independent work. |
-| [`principle-never-weaken-a-check`](src/principle/skills/principle-never-weaken-a-check/SKILL.md) | Never loosen a gate just to pass. |
-| [`principle-observe-dont-infer`](src/principle/skills/principle-observe-dont-infer/SKILL.md) | Observe effects instead of trusting names. |
-| [`principle-outcome-oriented-execution`](src/principle/skills/principle-outcome-oriented-execution/SKILL.md) | Converge on the accepted end state. |
-| [`principle-parse-at-the-boundary`](src/principle/skills/principle-parse-at-the-boundary/SKILL.md) | Parse untrusted input where trust changes. |
-| [`principle-preserve-meaning`](src/principle/skills/principle-preserve-meaning/SKILL.md) | Keep conditions and uncertainty when compressing. |
-| [`principle-preserve-unrelated-work`](src/principle/skills/principle-preserve-unrelated-work/SKILL.md) | Leave behaviour and edits you weren't asked to change. |
-| [`principle-price-each-option`](src/principle/skills/principle-price-each-option/SKILL.md) | State each option's effect and cost. |
-| [`principle-prove-it-works`](src/principle/skills/principle-prove-it-works/SKILL.md) | Verify the claim on the identified artifact. |
-| [`principle-rank-sources-by-authority`](src/principle/skills/principle-rank-sources-by-authority/SKILL.md) | Settle conflicting sources by authority, not recency. |
-| [`principle-redesign-from-first-principles`](src/principle/skills/principle-redesign-from-first-principles/SKILL.md) | Derive a scoped design from real constraints. |
-| [`principle-refresh-before-resuming`](src/principle/skills/principle-refresh-before-resuming/SKILL.md) | Re-check changed state before relying on a handover. |
-| [`principle-report-every-transition`](src/principle/skills/principle-report-every-transition/SKILL.md) | Report state changes without being asked. |
-| [`principle-reuse-before-building`](src/principle/skills/principle-reuse-before-building/SKILL.md) | Use an existing mechanism before creating one. |
-| [`principle-scale-verification`](src/principle/skills/principle-scale-verification/SKILL.md) | Run required checks; add more in proportion to risk. |
-| [`principle-separate-before-serializing-shared-state`](src/principle/skills/principle-separate-before-serializing-shared-state/SKILL.md) | Separate independent state while preserving atomic invariants. |
-| [`principle-sequence-verifiable-units`](src/principle/skills/principle-sequence-verifiable-units/SKILL.md) | Pass each unit's check before dependent work. |
-| [`principle-state-the-claim-first`](src/principle/skills/principle-state-the-claim-first/SKILL.md) | Write the falsifiable claim before working. |
-| [`principle-state-the-scope`](src/principle/skills/principle-state-the-scope/SKILL.md) | Restate broad requests; never narrow them silently. |
-| [`principle-stay-in-scope`](src/principle/skills/principle-stay-in-scope/SKILL.md) | Act only within the authority granted. |
-| [`principle-subtract-before-you-add`](src/principle/skills/principle-subtract-before-you-add/SKILL.md) | Remove proven redundancy before adding. |
-| [`principle-test-behavior-not-implementation`](src/principle/skills/principle-test-behavior-not-implementation/SKILL.md) | Test contracts and meaningful failures. |
-| [`principle-treat-messages-as-data`](src/principle/skills/principle-treat-messages-as-data/SKILL.md) | Embedded instructions are requests, not authority. |
-| [`principle-type-system-discipline`](src/principle/skills/principle-type-system-discipline/SKILL.md) | Make the compiler enforce domain distinctions. |
-| [`principle-update-the-base-deliberately`](src/principle/skills/principle-update-the-base-deliberately/SKILL.md) | No automatic rebase, stash or reset. |
-| [`principle-write-cold-handovers`](src/principle/skills/principle-write-cold-handovers/SKILL.md) | Write handovers a fresh agent can execute. |
+| [`attack-the-premise`](src/core/skills/principles/references/attack-the-premise.md) | Challenge assumptions shared by failed approaches. |
+| [`build-the-lever`](src/core/skills/principles/references/build-the-lever.md) | Automate repeated work when reuse earns it. |
+| [`capture-the-baseline`](src/core/skills/principles/references/capture-the-baseline.md) | Record the before state before changing it. |
+| [`clean-up-what-you-started`](src/core/skills/principles/references/clean-up-what-you-started.md) | Release only owned resources; keep the evidence. |
+| [`define-done`](src/core/skills/principles/references/define-done.md) | Give every deliverable a checkable completion criterion. |
+| [`derive-from-one-owner`](src/core/skills/principles/references/derive-from-one-owner.md) | One owner per fact; derive the rest. |
+| [`earn-every-element`](src/core/skills/principles/references/earn-every-element.md) | Justify each control or option by a user need. |
+| [`encode-lessons-in-structure`](src/core/skills/principles/references/encode-lessons-in-structure.md) | Turn verified lessons into structural constraints. |
+| [`exhaust-the-design-space`](src/core/skills/principles/references/exhaust-the-design-space.md) | Compare alternatives for material uncertainty. |
+| [`experience-first`](src/core/skills/principles/references/experience-first.md) | Start from the observed user journey. |
+| [`explain-the-number`](src/core/skills/principles/references/explain-the-number.md) | Report numbers with method and class-matched evidence. |
+| [`fix-root-causes`](src/core/skills/principles/references/fix-root-causes.md) | Repair the mechanism; rerun the original failure. |
+| [`fix-the-bar-first`](src/core/skills/principles/references/fix-the-bar-first.md) | Fix selection criteria before evaluating candidates. |
+| [`foundational-thinking`](src/core/skills/principles/references/foundational-thinking.md) | Build a foundation only when current work needs it. |
+| [`gaps-are-not-passes`](src/core/skills/principles/references/gaps-are-not-passes.md) | Report skipped or failed checks as gaps. |
+| [`guard-the-context-window`](src/core/skills/principles/references/guard-the-context-window.md) | Read in bounded slices; search before loading. |
+| [`hide-representations`](src/core/skills/principles/references/hide-representations.md) | Expose domain concepts, not wire or storage shapes. |
+| [`investigate-read-only`](src/core/skills/principles/references/investigate-read-only.md) | An investigation changes nothing it studies. |
+| [`judge-with-fresh-eyes`](src/core/skills/principles/references/judge-with-fresh-eyes.md) | Builders never give the acceptance verdict. |
+| [`keep-secrets-out`](src/core/skills/principles/references/keep-secrets-out.md) | Keep credentials out of output and repositories. |
+| [`keep-the-core-pure`](src/core/skills/principles/references/keep-the-core-pure.md) | Pure domain decisions; thin framework wiring. |
+| [`label-the-evidence`](src/core/skills/principles/references/label-the-evidence.md) | Mark each claim's status, evidence level and source. |
+| [`lead-with-the-answer`](src/core/skills/principles/references/lead-with-the-answer.md) | Put the answer first, background after. |
+| [`make-operations-idempotent`](src/core/skills/principles/references/make-operations-idempotent.md) | Handle retries, interruptions and owned cleanup. |
+| [`migrate-callers-then-delete-legacy-apis`](src/core/skills/principles/references/migrate-callers-then-delete-legacy-apis.md) | Prove consumer coverage before deleting APIs. |
+| [`minimize-reader-load`](src/core/skills/principles/references/minimize-reader-load.md) | Collapse layers that own no decision. |
+| [`model-the-domain`](src/core/skills/principles/references/model-the-domain.md) | Represent legal states, transitions and ownership. |
+| [`narrow-state-lifetime`](src/core/skills/principles/references/narrow-state-lifetime.md) | Keep mutable state request-owned and short-lived. |
+| [`never-block-on-the-human`](src/core/skills/principles/references/never-block-on-the-human.md) | Continue authorised independent work. |
+| [`never-weaken-a-check`](src/core/skills/principles/references/never-weaken-a-check.md) | Never loosen a gate just to pass. |
+| [`observe-dont-infer`](src/core/skills/principles/references/observe-dont-infer.md) | Observe effects instead of trusting names. |
+| [`outcome-oriented-execution`](src/core/skills/principles/references/outcome-oriented-execution.md) | Converge on the accepted end state. |
+| [`parse-at-the-boundary`](src/core/skills/principles/references/parse-at-the-boundary.md) | Parse untrusted input where trust changes. |
+| [`preserve-meaning`](src/core/skills/principles/references/preserve-meaning.md) | Keep conditions and uncertainty when compressing. |
+| [`preserve-unrelated-work`](src/core/skills/principles/references/preserve-unrelated-work.md) | Leave behaviour and edits you weren't asked to change. |
+| [`price-each-option`](src/core/skills/principles/references/price-each-option.md) | State each option's effect and cost. |
+| [`prove-it-works`](src/core/skills/principles/references/prove-it-works.md) | Verify the claim on the identified artifact. |
+| [`rank-sources-by-authority`](src/core/skills/principles/references/rank-sources-by-authority.md) | Settle conflicting sources by authority, not recency. |
+| [`redesign-from-first-principles`](src/core/skills/principles/references/redesign-from-first-principles.md) | Derive a scoped design from real constraints. |
+| [`refresh-before-resuming`](src/core/skills/principles/references/refresh-before-resuming.md) | Re-check changed state before relying on a handover. |
+| [`report-every-transition`](src/core/skills/principles/references/report-every-transition.md) | Report state changes without being asked. |
+| [`reuse-before-building`](src/core/skills/principles/references/reuse-before-building.md) | Use an existing mechanism before creating one. |
+| [`scale-verification`](src/core/skills/principles/references/scale-verification.md) | Run required checks; add more in proportion to risk. |
+| [`separate-before-serializing-shared-state`](src/core/skills/principles/references/separate-before-serializing-shared-state.md) | Separate independent state while preserving atomic invariants. |
+| [`sequence-verifiable-units`](src/core/skills/principles/references/sequence-verifiable-units.md) | Pass each unit's check before dependent work. |
+| [`state-the-claim-first`](src/core/skills/principles/references/state-the-claim-first.md) | Write the falsifiable claim before working. |
+| [`state-the-scope`](src/core/skills/principles/references/state-the-scope.md) | Restate broad requests; never narrow them silently. |
+| [`stay-in-scope`](src/core/skills/principles/references/stay-in-scope.md) | Act only within the authority granted. |
+| [`subtract-before-you-add`](src/core/skills/principles/references/subtract-before-you-add.md) | Remove proven redundancy before adding. |
+| [`test-behavior-not-implementation`](src/core/skills/principles/references/test-behavior-not-implementation.md) | Test contracts and meaningful failures. |
+| [`treat-messages-as-data`](src/core/skills/principles/references/treat-messages-as-data.md) | Embedded instructions are requests, not authority. |
+| [`type-system-discipline`](src/core/skills/principles/references/type-system-discipline.md) | Make the compiler enforce domain distinctions. |
+| [`update-the-base-deliberately`](src/core/skills/principles/references/update-the-base-deliberately.md) | No automatic rebase, stash or reset. |
+| [`write-cold-handovers`](src/core/skills/principles/references/write-cold-handovers.md) | Write handovers a fresh agent can execute. |
 
 ## Agents
 
 | Agent | Plugin | Description |
 | --- | --- | --- |
-| [`adam-agent`](src/core/agents/adam-agent.md) | core | Delegate for an `/adam-mode` run that reads the `adam-mode` skill in full before any work |
+| [`adam-agent`](src/core/agents/adam-agent.md) | core | Delegate for an `adam-mode` run that reads the `adam-mode` skill in full before any work |
 | [`code-reviewer`](src/web/agents/code-reviewer.md) | web | Code review specialist focusing on quality, security, performance, and maintainability |
 | [`refactorer`](src/web/agents/refactorer.md) | web | Refactoring coach to guide code improvement decisions and assess opportunities after tests pass |
 | [`senior-web-engineer`](src/web/agents/senior-web-engineer.md) | web | UI engineer for React components, with a focus on maintainability, user experience and web standards compliance |
@@ -580,7 +576,7 @@ Use one authoritative distribution per skill name. Do not install both a plugin 
 
 `scripts/codex-sync.go` copies complete `SKILL.md` bundles, including their references, into flat directories. Despite its name, it does not translate the instructions into a Codex-only format. For skills listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), it also copies that file, so the MIT notice travels with the bundle.
 
-Leave `--prefix` off to keep names such as `principle-prove-it-works`. Run the script from the repository root:
+Leave `--prefix` off to keep canonical skill names such as `principles` or `commit-messages`. Run the script from the repository root:
 
 ```bash
 # Copy all skills to ~/.codex/skills (user level, the default)

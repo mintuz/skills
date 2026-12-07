@@ -43,7 +43,7 @@ Before you write Tailwind syntax, read the installed major version. Tailwind 3 a
 - Import with `@tailwind base;`, `@tailwind components;` and `@tailwind utilities;`.
 - Declare tokens under `theme.extend` in `tailwind.config.*`. Set `content` and `darkMode` there. See [setup.md](references/setup.md).
 
-Do not add a config file, content glob, PostCSS setup or dependency unless the observed project requires it (`principle-foundational-thinking`).
+Do not add a config file, content glob, PostCSS setup or dependency unless the observed project requires it (`core:principles`: `foundational-thinking`).
 
 ## Literal class names
 
@@ -96,13 +96,13 @@ When the request names a project-specific value that nothing supplies, such as a
 2. Add the token at the semantic layer.
 3. Mark its value as a placeholder, and say that the design owner must supply the real value.
 
-A missing value alone does not justify withholding the patch. When the patch stays valid with a marked placeholder, deliver it with the open question beside it. When the patch cannot be valid without the value, describe the change and ask for the value (`principle-never-block-on-the-human`).
+A missing value alone does not justify withholding the patch. When the patch stays valid with a marked placeholder, deliver it with the open question beside it. When the patch cannot be valid without the value, describe the change and ask for the value (`core:principles`: `never-block-on-the-human`).
 
 ## Dependencies
 
-Reuse the installed integration and helpers (`principle-reuse-before-building`). Add a package only when one of these is true:
+Reuse the installed integration and helpers (`core:principles`: `reuse-before-building`). Add a package only when one of these is true:
 
 - The requested feature requires it and the repository has no native equivalent.
 - The requester names the package and accepts the dependency.
 
-When a request names an uninstalled package and also forbids new dependencies, do not silently pick one side. State the conflict, give the dependency-free equivalent, and tell the requester how to get the package if they still want it (`principle-price-each-option`).
+When a request names an uninstalled package and also forbids new dependencies, do not silently pick one side. State the conflict, give the dependency-free equivalent, and tell the requester how to get the package if they still want it (`core:principles`: `price-each-option`).

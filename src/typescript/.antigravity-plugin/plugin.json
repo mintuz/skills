@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "typescript",
   "displayName": "TypeScript",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Skills for writing web application TypeScript.",
   "suggestedPrompts": [
     "Implement this in strict TypeScript."
@@ -15,5 +15,7 @@
   "homepage": "https://github.com/mintuz/skills",
   "repository": "https://github.com/mintuz/skills",
   "license": "MIT",
-  "keywords": ["typescript"]
+  "keywords": [
+    "typescript"
+  ]
 }

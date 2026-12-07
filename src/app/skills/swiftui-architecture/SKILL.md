@@ -46,12 +46,12 @@ Read a reference when its topic applies:
 
 ## Core Architecture and Performance Flow
 
-1. **Give every mutable value and dependency one owner and lifetime** (`references/state-management.md`, `principle-derive-from-one-owner`):
+1. **Give every mutable value and dependency one owner and lifetime** (`references/state-management.md`, `core:principles`: `derive-from-one-owner`):
    - Keep screen-local UI state in `private` `@State` in the view that uses it (`private` enables `@State` lazy initialisation).
    - Lift state to the nearest common ancestor when sibling views share it, passing narrow values down and `@Binding` or callbacks up.
-   - Move state into an app-wide shared `@Observable` service only when it must outlive that ancestor, when unrelated features read it, or to avoid threading through unrelated intermediate views. State placed in a shared service persists after the screen closes and invalidates every reader when it changes (`principle-narrow-state-lifetime`).
+   - Move state into an app-wide shared `@Observable` service only when it must outlive that ancestor, when unrelated features read it, or to avoid threading through unrelated intermediate views. State placed in a shared service persists after the screen closes and invalidates every reader when it changes (`core:principles`: `narrow-state-lifetime`).
    - Retain each shared service once with `@State`, inject each service separately via `.environment(...)`, and mutate shared state through actions on the service.
-   - A view-local `@State private var model = ...` `@Observable` model is allowed specifically for invalidation isolation, caching derived collections, or coarsening high-frequency geometry/scroll values; keep business logic in injected services (`principle-keep-the-core-pure`).
+   - A view-local `@State private var model = ...` `@Observable` model is allowed specifically for invalidation isolation, caching derived collections, or coarsening high-frequency geometry/scroll values; keep business logic in injected services (`core:principles`: `keep-the-core-pure`).
 
 2. **Design `@Observable` models and view inputs for minimal invalidation** (`references/observable-patterns.md`, `references/structure.md`):
    - Mark `@Observable` classes `@MainActor` (unless `SWIFT_DEFAULT_ACTOR_ISOLATION` is MainActor); `@Observable` is unsupported on `actor`.

@@ -32,7 +32,8 @@ Read the host's or the provider's current tool schema or help for the syntax. Se
 - the strongest suitable model, or the user's configured default;
 - the highest practical reasoning effort;
 - read-only or plan-only access;
-- non-interactive input, when it is available;
+- non-interactive input, when it is available, with stdin explicitly closed (`< /dev/null`) so a CLI reviewer never hangs waiting on a prompt;
+- a bounded wall-clock timeout on non-interactive CLI invocations so a stalled reviewer terminates cleanly and can be reported as a gap;
 - capture of the complete output.
 
 Pass the brief through a scratch file or a structured tool argument, not a long shell argument. Do not log in or change authentication from this skill. When an integration does not work, skip it, and report it.

@@ -6,7 +6,7 @@ Load this reference when implementing or reviewing a React or web frontend featu
 
 - **Inside:** Pure domain rules (validation, pricing, filtering, permissions) and application use cases with driving/driven ports. Zero imports of React, router hooks, `fetch`, `window`, or `localStorage`.
 - **Driving adapters (left):** React components, route loaders, and form handlers. They hold view-local UI state, invoke driving ports, and render domain results.
-- **Driven adapters (right):** HTTP API clients (`fetch`), browser storage (`localStorage` / IndexedDB), and analytics/telemetry adapters. Parse untrusted API responses and stored JSON at the driven edge (`principle-parse-at-the-boundary`).
+- **Driven adapters (right):** HTTP API clients (`fetch`), browser storage (`localStorage` / IndexedDB), and analytics/telemetry adapters. Parse untrusted API responses and stored JSON at the driven edge (`core:principles`: `parse-at-the-boundary`).
 - **Composition root:** Application bootstrap (`AppProviders` / `composition.tsx`) builds concrete adapters once and injects driving ports into the component tree via React Context.
 
 ## 1. Pure Domain Rule and Ports (Inside)

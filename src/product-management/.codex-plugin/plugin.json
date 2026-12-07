@@ -1,11 +1,21 @@
 {
   "name": "product-management",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Product management skills and tools that speed up delivery workflows.",
-  "author": { "name": "Adam Bulmer", "email": "[email protected]", "url": "https://github.com/mintuz" },
+  "author": {
+    "name": "Adam Bulmer",
+    "email": "[email protected]",
+    "url": "https://github.com/mintuz"
+  },
   "repository": "https://github.com/mintuz/skills",
   "license": "MIT",
-  "keywords": ["product", "management", "planning", "roadmap", "documentation"],
+  "keywords": [
+    "product",
+    "management",
+    "planning",
+    "roadmap",
+    "documentation"
+  ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Product Management",
@@ -13,7 +23,12 @@
     "longDescription": "Skills for decisions, status updates, meeting actions, and multi-story delivery.",
     "developerName": "Adam Bulmer",
     "category": "Productivity",
-    "capabilities": ["Read", "Write"],
-    "defaultPrompt": ["Turn these notes into decisions and actions."]
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Turn these notes into decisions and actions."
+    ]
   }
 }

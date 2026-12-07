@@ -1,6 +1,6 @@
 {
   "name": "app",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "description": "Agents and skills for Swift app development on iOS.",
   "author": {
     "name": "Adam Bulmer",
@@ -9,5 +9,11 @@
   },
   "repository": "https://github.com/mintuz/skills",
   "license": "MIT",
-  "keywords": ["swift", "ios", "architecture", "microapps", "spm"]
+  "keywords": [
+    "swift",
+    "ios",
+    "architecture",
+    "microapps",
+    "spm"
+  ]
 }
