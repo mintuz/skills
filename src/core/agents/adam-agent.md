@@ -5,27 +5,6 @@ description: >
 subagent: true
 mainAgent: false
 inheritCustomizations: true
-tools:
-  - "*"
-  - read_file
-  - edit_file
-  - write_file
-  - run_command
-  - manage_task
-  - search_web
-  - read
-  - edit
-  - write
-  - bash
-  - glob
-  - grep
-  - find
-  - lsp
-  - web_search
-  - todo
-  - task
-  - wait
-  - ask
 ---
 
 # Adam subagent
