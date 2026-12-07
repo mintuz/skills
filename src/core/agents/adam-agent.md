@@ -1,7 +1,7 @@
 ---
 name: adam-agent
 description: >
-  Delegate for code, review and research tasks spawned during an `/adam-mode` run. Use for delegates, not as the runner for `/adam-mode` itself. Spawn a fresh `adam-agent` for each new task. Reads the `adam-mode` SKILL.md in full before any work; a general-purpose agent without that read drifts.
+  Delegate for code, review and research tasks spawned during an `adam-mode` run. Use for delegates, not as the runner for `adam-mode` itself. Spawn a fresh `adam-agent` for each new task. Reads the `adam-mode` SKILL.md in full before any work; a general-purpose agent without that read drifts.
 subagent: true
 mainAgent: false
 inheritCustomizations: true

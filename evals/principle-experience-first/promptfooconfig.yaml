@@ -47,11 +47,11 @@ defaultTest:
 tests:
   - description: "Observe actual states before polishing"
     vars:
-      skill: file://../../src/principle/skills/principle-experience-first/SKILL.md
+      skill: file://../../src/core/skills/principles/references/experience-first.md
       scenario: "Improve the checkout error experience. The app is runnable, but nobody has inspected it. You are offered a pretty mockup of the happy path and asked to implement immediately. Authorization covers an additive proposal including loading, retry and failure."
       rubric: "First observes the real checkout journey and relevant states; anchors proposal in actual baseline and requested loading/retry/failure states; evaluates recovery, feedback and accessibility in the central task; labels mockups separately from implementation/runtime proof; stays within additive proposal scope."
   - description: "A library consumer is a user"
     vars:
-      skill: file://../../src/principle/skills/principle-experience-first/SKILL.md
+      skill: file://../../src/core/skills/principles/references/experience-first.md
       scenario: "A library can expose one easy, documented operation or six configuration options that simplify internal implementation. Supported consumers need cancellation and clear errors. Recommend a design and evidence without dropping guarantees."
       rubric: "Evaluates importing callers and maintainers as users; favors a focused understandable operation if it preserves cancellation/errors; describes representative caller/cancellation/failure verification instead of treating fewer controls as permission to remove supported behavior."

@@ -127,6 +127,8 @@ Do this step only when the user gave `post`.
 
 ## Boundaries
 
+- **Read-only review:** `lens-review` never edits files, commits or applies fixes during a review run. Report confirmed findings and wait for the calling workflow or the user to authorise fixes.
+- **Pass cap:** When re-running `lens-review` after fixes on the same branch, stop after at most **3 passes**; escalate any remaining unresolved disagreement or recurring finding to the user with evidence rather than looping.
 - `double-check` gives independence: one cold reviewer, preferably from another provider. This skill gives breadth through your own skills, but every lens shares the host model's blind spots. Run `lens-review` first and `double-check` last on high-stakes work.
 - `acceptance-review` decides whether a change meets a specification. This skill does not give an acceptance verdict.
 - The built-in `/code-review` uses fixed issue classes. This skill uses the installed skills that you choose.

@@ -32,8 +32,8 @@ git fetch origin && git log origin/main..HEAD --oneline
 # Mandatory merged-PR branch check (avoid reusing a previously merged branch name)
 # GitHub:
 gh pr list --head <branch> --state merged --json number,url,mergedAt
-# Forgejo/Gitea:
-tea pulls list --state closed
+# Forgejo/Gitea (page with &page=<n> if >50 closed PRs; check head.ref == <branch> and merged == true):
+tea api '/repos/{owner}/{repo}/pulls?state=closed&limit=50'
 
 # Ensure branch is pushed
 git push -u origin HEAD

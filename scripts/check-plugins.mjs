@@ -150,11 +150,11 @@ const walkFiles = (dir) => {
   return files;
 };
 
-// 1. Static link validator for core principles references
-const coreFiles = walkFiles(resolve(root, 'src/core')).filter((file) => file.endsWith('.md'));
+// 1. Static link validator for core principles references across all plugins under src/
+const allSrcMdFiles = walkFiles(resolve(root, 'src')).filter((file) => file.endsWith('.md'));
 const brokenLinks = [];
-const principleLinkPattern = /(?:\.\.\/){1,2}principles\/references\/([a-z0-9-]+\.md)/g;
-for (const file of coreFiles) {
+const principleLinkPattern = /(?:\.\.\/)*principles\/references\/([a-z0-9-]+\.md)/g;
+for (const file of allSrcMdFiles) {
   const lines = readFileSync(file, 'utf8').split('\n');
   lines.forEach((line, index) => {
     for (const match of line.matchAll(principleLinkPattern)) {
@@ -168,12 +168,14 @@ for (const file of coreFiles) {
 assert.deepEqual(brokenLinks, [],
   `Broken principle reference link(s):\n${brokenLinks.join('\n')}`);
 
-// Also validate links inside src/core/skills/principles/SKILL.md and references/*.md
+// Validate router links in src/core/skills/principles/SKILL.md and exact parity with references/*.md
 const principlesSkillPath = resolve(root, 'src/core/skills/principles/SKILL.md');
 const principlesSkillLines = readFileSync(principlesSkillPath, 'utf8').split('\n');
 const brokenRouterLinks = [];
+const routerTargets = new Set();
 principlesSkillLines.forEach((line, index) => {
-  for (const match of line.matchAll(/\]\((references\/[a-z0-9-]+\.md)\)/g)) {
+  for (const match of line.matchAll(/\]\((references\/([a-z0-9-]+\.md))\)/g)) {
+    routerTargets.add(match[2]);
     const target = resolve(dirname(principlesSkillPath), match[1]);
     if (!existsSync(target)) {
       brokenRouterLinks.push(`${relative(root, principlesSkillPath)}:${index + 1} -> ${match[1]}`);
@@ -183,7 +185,12 @@ principlesSkillLines.forEach((line, index) => {
 assert.deepEqual(brokenRouterLinks, [],
   `Broken router reference link(s):\n${brokenRouterLinks.join('\n')}`);
 
-const principleRefFiles = walkFiles(resolve(root, 'src/core/skills/principles/references')).filter((file) => file.endsWith('.md'));
+const principleRefDir = resolve(root, 'src/core/skills/principles/references');
+const principleRefFiles = walkFiles(principleRefDir).filter((file) => file.endsWith('.md'));
+const actualRefNames = principleRefFiles.map((file) => relative(principleRefDir, file)).sort();
+assert.deepEqual([...routerTargets].sort(), actualRefNames,
+  'Mismatch between router links in src/core/skills/principles/SKILL.md and files in references/');
+
 const brokenSiblingLinks = [];
 for (const file of principleRefFiles) {
   const lines = readFileSync(file, 'utf8').split('\n');
@@ -199,6 +206,19 @@ for (const file of principleRefFiles) {
 assert.deepEqual(brokenSiblingLinks, [],
   `Broken principle sibling reference link(s):\n${brokenSiblingLinks.join('\n')}`);
 
+// Reject any leftover standalone principle-* references under src/
+const legacyPrincipleRefs = [];
+for (const file of allSrcMdFiles) {
+  const lines = readFileSync(file, 'utf8').split('\n');
+  lines.forEach((line, index) => {
+    for (const match of line.matchAll(/\bprinciple-[a-z0-9-]+\b/g)) {
+      legacyPrincipleRefs.push(`${relative(root, file)}:${index + 1} -> ${match[0]}`);
+    }
+  });
+}
+assert.deepEqual(legacyPrincipleRefs, [],
+  `Legacy standalone principle-* reference(s) found under src/:\n${legacyPrincipleRefs.join('\n')}`);
+
 // 2. Public-boundary deny-list across all files under src/
 const denyList = [
   { label: 'secret-sauce', pattern: /\bsecret-sauce\b/i },
@@ -207,6 +227,9 @@ const denyList = [
   { label: 'pr-queue', pattern: /\bpr-queue\b/i },
   { label: 'factory:', pattern: /\bfactory:/i },
   { label: 'Agent Runs', pattern: /\bAgent Runs\b/i },
+  { label: 'Agent Queue', pattern: /\bAgent Queue\b/i },
+  { label: 'Operating Manual', pattern: /\bOperating Manual\b/i },
+  { label: 'Notion workflow', pattern: /\bNotion\s+(?:Tasks|Agent Queue|Agent Runs|Operating Manual|review queue)\b/i },
   { label: 'Astra', pattern: /\bAstra\b/i },
   { label: 'Fable', pattern: /\bFable\b/i },
   { label: 'mintuz/lowdown', pattern: /mintuz\/lowdown/i },

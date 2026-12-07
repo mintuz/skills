@@ -29,8 +29,8 @@ A calling workflow can narrow this authority, but not widen it. Return the decis
 2. Set the base: the branch that the user names, or the remote's default branch.
 3. If the worktree has uncommitted changes, do not touch them. Stop and report: `Stopped: <n> uncommitted files. Commit them (commit-messages), then run babysit again: it pushes <branch> and opens the PR.`
 4. If the checked-out branch is the base or is not the watched branch, stop and report.
-5. Check for a *previously merged PR* using the same branch name (`gh pr list --head <branch> --state merged` on GitHub; `tea pulls list --state closed` on Forgejo/Gitea). If this branch name was already merged before, stop and propose cutting a fresh branch from `origin/<base>` rather than reusing the merged branch name.
-6. Run the cheap local gates: lint, typecheck and unit tests. Fix failures as in step 6.
+5. Check for a *previously merged PR* using the same branch name (`gh pr list --head <branch> --state merged` on GitHub; `tea api '/repos/{owner}/{repo}/pulls?state=closed&limit=50'` paged and filtered for `head.ref == <branch>` and `merged == true` on Forgejo/Gitea). If this branch name was already merged before, stop and propose cutting a fresh branch from `origin/<base>` rather than reusing the merged branch name.
+6. Run the cheap local gates: lint, typecheck and unit tests. Fix failures as in section 6.
 7. If the remote branch is missing or behind, push without force, with `-u`, to the upstream remote (default `origin`). If the remote branch has commits that the local branch does not have, stop and report.
 8. If local `HEAD` differs from the remote head, stop and report. Otherwise, record the head SHA. Each check result belongs to one head SHA. After each push, record the new head SHA and point the watcher at it.
 9. *Find the open PR*. If there is none, do step 2.
@@ -39,7 +39,7 @@ A calling workflow can narrow this authority, but not widen it. Return the decis
 
 Do not ask for approval.
 
-1. Delegate PR title, body, pre-PR checklist and draft-flag formatting to the [`pr`](../pr/SKILL.md) skill (`pr-description.md` and `pr-creation.md`) rather than duplicating formatting rules here. Describe only what `git log <base>..HEAD` and `git diff --stat <base>...HEAD` show, and tick template boxes only on observed evidence.
+1. Delegate PR title, body, pre-PR checklist and draft-flag formatting to the [`pr`](../pr/SKILL.md) skill (`pr-description.md` and `pr-creation.md`) rather than duplicating formatting rules here. When the repository defines a PR template (for example `.github/pull_request_template.md`), fill that template rather than replacing it. Describe only what `git log <base>..HEAD` and `git diff --stat <base>...HEAD` show, and tick template boxes only on observed evidence.
 2. Write the body to a file outside the worktree.
 3. *Create the PR*. Send the PR opened report.
 
@@ -116,7 +116,7 @@ Report each transition when it occurs ([report-every-transition](../principles/r
 | Transition | Report |
 | --- | --- |
 | PR opened | `PR opened: <URL> at <head SHA>. Title: <title>. Gates in the body: <command and result each>; not run: <checks or none>.` |
-| Red | `Red at <head SHA>: <check names>. Class: <branch, infra or base>. Symptom: <one line>. Reproduce: <workflow command> on <test file or job>. Next: fix attempt <n>/3 or infra strike <n>/3.` |
+| Red | `Red at <head SHA>: <check names>. Class: <branch, infra, base or billing/quota>. Symptom: <one line>. Reproduce: <workflow command> on <test file or job>. Next: fix attempt <n>/3, infra strike <n>/3 or Held.` |
 | Fix pushed | `Fix attempt <n>/3 pushed: <new head SHA>, <files>.` |
 | Base merged | `Base merged: <new head SHA>. Conflicted files: <files or none>.` |
 | Conflict held | `Conflict held in <file> <symbol>. Base: <intent>. Branch: <intent>. Options: <each option>.` |

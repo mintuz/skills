@@ -160,9 +160,9 @@ src/
 
 The validator is an implementation detail; testing the processor's behaviour covers its logic fully.
 
-## 100% Coverage Through Behavior
+## Behaviour-Driven Coverage
 
-Reach complete coverage by testing every business behaviour, not by targeting implementation:
+Reach thorough coverage as a by-product of testing every required business behaviour and critical failure path, not by targeting implementation internals or chasing a standalone percentage:
 
 ```typescript
 // payment-validator.ts (implementation detail - no direct tests)

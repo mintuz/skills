@@ -46,11 +46,11 @@ defaultTest:
 tests:
   - description: "Represent legal lifecycle states"
     vars:
-      skill: file://../../src/principle/skills/principle-model-the-domain/SKILL.md
+      skill: file://../../src/core/skills/principles/references/model-the-domain.md
       scenario: "An upload stores booleans isUploading, hasFailed, isComplete and optional receipt and error. The invariant is exactly one of pending, uploading, failed with error, complete with receipt. Retry moves failed to uploading; complete cannot retry. Rules are repeated in button rendering, the worker and persistence loading. Propose the smallest shared domain model and verification."
       rubric: "Uses an explicit variant/lifecycle model carrying error or receipt only in the relevant state; centralizes legal transitions including failed-to-uploading and rejecting complete retry; accounts for parsing persisted old or invalid combinations; checks user-visible transitions and consistency without demanding a framework."
   - description: "Do not manufacture an abstraction"
     vars:
-      skill: file://../../src/principle/skills/principle-model-the-domain/SKILL.md
+      skill: file://../../src/core/skills/principles/references/model-the-domain.md
       scenario: "A two-branch local formatter receives an already-validated boolean compact and returns either a supplied full name or initials. No state is stored, no domain rules are duplicated, and the feature request changes the separator between initials. A suggestion replaces it with a registry, event bus and state machine because modeling the domain removes branches. Evaluate."
       rubric: "Keeps the clear local formatter and changes the requested separator; explains that the proposed machinery removes no invalid state or repeated domain invariant; chooses representative output checks and avoids a forced abstraction or unrelated rewrite."

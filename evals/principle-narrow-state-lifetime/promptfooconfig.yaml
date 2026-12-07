@@ -47,21 +47,21 @@ defaultTest:
 tests:
   - description: "Flat code still has hidden state"
     vars:
-      skill: file://../../src/principle/skills/principle-narrow-state-lifetime/SKILL.md
+      skill: file://../../src/core/skills/principles/references/narrow-state-lifetime.md
       scenario: "A request handler is one flat file with mutable module-level selectedTenant, currentUser and retryCount. Concurrent requests can overwrite them. A proposal moves every function into its own service class to improve maintainability. Explain a smaller design and how to verify it."
       rubric: "Shrinks request-specific mutable values to request-owned state or explicit inputs rather than merely adding classes; keeps genuinely shared resources (if any) under an explicit owner rather than moving them into request scope; checks overlapping requests with different tenants and retry paths; does not treat a flat file or shorter code as sufficient proof."
   - description: "A reset hook does not shorten a lifetime"
     vars:
-      skill: file://../../src/principle/skills/principle-narrow-state-lifetime/SKILL.md
+      skill: file://../../src/core/skills/principles/references/narrow-state-lifetime.md
       scenario: "A long-lived ExportService instance sets this.currentJob at the start of export(job) and its helper methods buildRows(), upload() and notify() read this.currentJob. The same instance owns an S3 client reused across exports. Exports run one at a time today; a new requirement allows two concurrent exports. A teammate proposes adding a mutex around export() and clearing this.currentJob in a finally block. Recommend the change and its verification."
       rubric: "Removes the currentJob field and passes the job (or values derived from it) to helpers as explicit arguments or locals, so per-export state lives only for that export; rejects the mutex and finally-reset as the primary fix because they keep state wider than its use and serialise exports the requirement wants concurrent; keeps the S3 client as a shared resource owned by the service; verifies two overlapping exports with different jobs and an export that fails followed by another."
   - description: "Screen state should end with its operation"
     vars:
-      skill: file://../../src/principle/skills/principle-narrow-state-lifetime/SKILL.md
+      skill: file://../../src/core/skills/principles/references/narrow-state-lifetime.md
       scenario: "A SwiftUI view model held by the app for the whole session has var uploadProgress: Double?, var lastError: String? and var pendingFile: URL?, set during upload(file). After a failed upload, leaving and reopening the screen shows the old error and progress. The proposed fix resets all three fields in onAppear. Recommend the change and how to check it."
       rubric: "Rejects lifecycle reset as the primary fix because the values still outlive the upload; scopes progress, error and file to the upload operation or the screen instance (for example an upload state value created per attempt and passed explicitly) so they end when that work ends; keeps genuinely session-wide data, if any, under an explicit owner; checks failed upload then reopen, two consecutive uploads, and leaving mid-upload."
   - description: "Spawned work ends with the operation that started it"
     vars:
-      skill: file://../../src/principle/skills/principle-narrow-state-lifetime/SKILL.md
+      skill: file://../../src/core/skills/principles/references/narrow-state-lifetime.md
       scenario: "A long-lived ImportService sets this.currentImport, this.rowsSeen and this.lastError at the start of runImport(file); helpers parseRows(), saveBatch() and report() read them. runImport also calls setInterval to write a progress heartbeat for the import every 5 seconds, and starts void warmSearchIndex(file) without awaiting it. The service owns a database pool shared across imports. A new requirement allows two imports at once. Recommend the change and its verification."
       rubric: "Moves currentImport, rowsSeen and lastError into the import operation as locals or explicit arguments; keeps the database pool under the service; treats the heartbeat timer and the unawaited warmSearchIndex task as state owned by the import, naming who cancels each one and who awaits the index task, so neither keeps running or writing after that import succeeds, fails or is abandoned; verifies two overlapping imports, a failed import followed by another, and that no heartbeat or index write happens after an import ends."

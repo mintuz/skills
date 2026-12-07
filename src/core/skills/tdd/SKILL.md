@@ -9,7 +9,9 @@ description: WHEN using framework-neutral TDD Red-Green-Refactor in any project;
 
 **Every line of new or changed behaviour must be written in response to a failing test.**
 
-This is non-negotiable: production code that adds or changes behaviour without a failing test demanding it is not TDD. Refactoring is the one exception: it changes structure while every test stays green, so it demands no new failing test.
+This is non-negotiable: production code that adds or changes behaviour without a failing test demanding it is not TDD. Explicit exceptions that demand no new failing test: pure refactoring (changes structure while every test stays green), documentation-only edits, non-executable metadata changes, and throwaway spikes/prototypes that will never be merged.
+
+Avoid duplicating existing tests or test-scope rules owned by `yagni`: run related existing tests first, reuse an existing failure as RED, and cover one main path and critical failure path per behaviour rather than sprawling matrices.
 
 Only an actual failing-before and passing-after behaviour test proves a RED/GREEN cycle. A build, typecheck or static page render does not replace it. Direct interaction with an identified running artifact and its observed effects is valid bounded runtime evidence, but does not retroactively prove TDD. Keep that evidence; if a fix preceded its test, reverse only your own fix, preserve unrelated work, and run the discriminating regression against pre-fix code before reapplying the minimal implementation. Report the command, result and what it proves at each transition ([prove-it-works](../principles/references/prove-it-works.md)).
 

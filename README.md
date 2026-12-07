@@ -553,7 +553,7 @@ All 54 engineering principles are routed through [`core:principles`](src/core/sk
 
 | Agent | Plugin | Description |
 | --- | --- | --- |
-| [`adam-agent`](src/core/agents/adam-agent.md) | core | Delegate for an `/adam-mode` run that reads the `adam-mode` skill in full before any work |
+| [`adam-agent`](src/core/agents/adam-agent.md) | core | Delegate for an `adam-mode` run that reads the `adam-mode` skill in full before any work |
 | [`code-reviewer`](src/web/agents/code-reviewer.md) | web | Code review specialist focusing on quality, security, performance, and maintainability |
 | [`refactorer`](src/web/agents/refactorer.md) | web | Refactoring coach to guide code improvement decisions and assess opportunities after tests pass |
 | [`senior-web-engineer`](src/web/agents/senior-web-engineer.md) | web | UI engineer for React components, with a focus on maintainability, user experience and web standards compliance |

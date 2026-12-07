@@ -132,9 +132,7 @@ a migration. Return here to execute and interpret the real result.
   needs a beta Xcode, use the `xcrun` commands with that `DEVELOPER_DIR` instead.
 - When the MCP launch fails with `Failed to spawn xcrun (via disclaimer)`, fall back to
   `xcrun simctl install <udid> <app-path>`, then `xcrun simctl launch <udid> <bundle-id>`.
-- If `idb` is absent or fails to connect, do not spend turns installing or debugging it:
-  fall back immediately to `xcrun simctl` (install, launch, openurl, screenshot) and
-  XCUITest (`xcodebuild test` with UI automation) to drive and verify the app.
+- Before attempting any `idb`-backed simulator command, run a preflight check (`command -v idb`). If `idb` is absent or fails to connect, do not spend turns installing or debugging it: fall back immediately to `xcrun simctl` (install, launch, openurl, screenshot) and XCUITest (`xcodebuild test` with UI automation) to drive and verify the app.
 - A deep link (`xcrun simctl openurl <udid> <scheme>://<path>`) or existing
   DEBUG/seed mechanism may establish a screen or fixture precondition. It must
   not replace the public interaction that the claimed journey is meant to prove.
