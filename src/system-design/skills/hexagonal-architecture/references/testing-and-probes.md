@@ -20,7 +20,7 @@ Without test interactors on each port, the boundary is only a diagram. The test 
 
 ## Stateful Fakes Over Mocks
 
-At driven ports, prefer hand-written stateful or recording fakes that implement the port contract directly (`principle-test-behavior-not-implementation`).
+At driven ports, prefer hand-written stateful or recording fakes that implement the port contract directly (`core:principles`: `test-behavior-not-implementation`).
 
 - **Compile-time alignment:** Because a fake implements the real port interface or protocol, signature changes break the fake at compile time.
 - **Behavioural assertions:** Assert observable results and recorded state (for example, the stored entity, recorded events, or sent receipts) rather than call order or private helper invocations.

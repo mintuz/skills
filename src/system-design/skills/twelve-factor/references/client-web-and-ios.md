@@ -97,7 +97,7 @@ func configureProtectedDirectory(at url: URL) throws {
 iOS suspends or terminates apps abruptly (jetsam, memory pressure, user swipe-kill) without `SIGTERM` or `/health` probes. Design for abrupt termination:
 
 1. **Fast launch:** Keep app startup lean; defer non-critical indexing or sync until after first render without masking invalid configuration.
-2. **Crash-safe write-ahead / recovery journal:** Record active multi-step operations (such as uploads, audio captures, or sync batches) durably before starting. On relaunch, treat any unfinished journal entry from a prior process as **`interrupted`**—never as cleanly completed—and reconcile or offer safe resumption (hand over to `principle-make-operations-idempotent`).
+2. **Crash-safe write-ahead / recovery journal:** Record active multi-step operations (such as uploads, audio captures, or sync batches) durably before starting. On relaunch, treat any unfinished journal entry from a prior process as **`interrupted`**—never as cleanly completed—and reconcile or offer safe resumption (hand over to `core:principles`: `make-operations-idempotent`).
 3. **Foreground-to-background flush:** Wrap brief critical flushes with `UIApplication.shared.beginBackgroundTask(withName:expirationHandler:)` and always call `endBackgroundTask` on both normal completion and expiration.
 4. **Deferred background work:** Register `BGTaskScheduler` tasks, cancel active Swift `Task`s inside `bgTask.expirationHandler`, and call `bgTask.setTaskCompleted(success:)` on every exit path.
 5. **View-scoped cancellation:** Run screen-owned async work in SwiftUI `.task` (or cancel stored `@State` `Task`s on disappear) so abandoned views do not leak network or storage work.

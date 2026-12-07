@@ -11,7 +11,7 @@ Use the project's verification recipe and available host capabilities first. Mis
 
 ## Scope
 
-An interactive loop with a person, for a reported defect or for visual iteration you drive yourself: capture the current state, agree the change with the user, confirm the result with that same user (`principle-experience-first`).
+An interactive loop with a person, for a reported defect or for visual iteration you drive yourself: capture the current state, agree the change with the user, confirm the result with that same user ([experience-first](../principles/references/experience-first.md)).
 
 Unattended automated test suites are out of scope. Decline ownership of their tool selection, baseline updates and diff thresholds; route browser suites to `browser-testing` and iOS UI automation to `xcuitest` or the project's existing runner. Do not design part of that suite as an aside. Offer a concrete interactive alternative: reproduce the reported screen and interaction state with the user, capture it, agree the intended appearance, then compare an equivalent after-image for an authorised change. DOM-only tests cannot prove rendered appearance. Requirement satisfaction belongs to `acceptance-review`; broader iOS build/runtime identity, state, storage, lifecycle or crash diagnosis belongs to `debug`.
 
@@ -92,7 +92,7 @@ Unattended automated test suites are out of scope. Decline ownership of their to
    - Bad: "I'll fix the spacing"
    - Good: "I'll increase the gap between cards from 16px to 24px and add 32px padding to the container"
 
-7. **Confirm before implementing** — When the current request does not already authorize implementation, use the user-question tool to get explicit approval (`principle-stay-in-scope`).
+7. **Confirm before implementing** — When the current request does not already authorize implementation, use the user-question tool to get explicit approval ([stay-in-scope](../principles/references/stay-in-scope.md)).
 
 8. **Verify with comparison** — Ask the same execution owner for the after-state
    at the same screen/route, device model/viewport, browser/OS, Apple Xcode/SDK,

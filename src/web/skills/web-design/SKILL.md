@@ -13,7 +13,7 @@ Aim for clear hierarchy, generous spacing, and restrained styling.
 - When a request conflicts with legibility or access, keep its intent: name each part you refuse, give the reason, and state the substitute treatment that delivers the same intent.
 - Choose and name the values that are yours to choose: sizes, weights, spacing, radii, and breakpoints. A value you select is a decision, not an invention, so state it instead of deferring it to later testing.
 - Never invent a product or brand fact, such as a brand colour, a surface colour, a price, or a measured result.
-- When a decision needs a fact you were not given: name each blocking fact, state the constraint it must satisfy, give the decision as a condition, and say what to change if the condition fails. Never certify a result you cannot measure (`principle-never-block-on-the-human`, `principle-gaps-are-not-passes`).
+- When a decision needs a fact you were not given: name each blocking fact, state the constraint it must satisfy, give the decision as a condition, and say what to change if the condition fails. Never certify a result you cannot measure (`core:principles`: `never-block-on-the-human`, `core:principles`: `gaps-are-not-passes`).
 
 ## Visual Hierarchy & Focus
 
@@ -66,12 +66,12 @@ Aim for clear hierarchy, generous spacing, and restrained styling.
 ## Compositional Polish
 
 - Keep gaps, radii, shadows, and border colours consistent across the entire UI.
-- Replace visual clutter (dividers, lines, boxes) with spacing and alignment; let one strong anchor (title or primary action) lead (`principle-earn-every-element`).
+- Replace visual clutter (dividers, lines, boxes) with spacing and alignment; let one strong anchor (title or primary action) lead (`core:principles`: `earn-every-element`).
 - Put a dark or light overlay behind text on images to keep it legible.
 
 ## Delivery Check
 
-Before replying, confirm (`principle-define-done`):
+Before replying, confirm (`core:principles`: `define-done`):
 
 - A primary action that is not itself destructive stays visually distinct from red error or destructive meaning.
 - Every applicable state of each control pattern has its visible treatment specified.

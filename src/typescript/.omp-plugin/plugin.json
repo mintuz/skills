@@ -1,6 +1,6 @@
 {
   "name": "typescript",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Agents and skills that are specialised in writing Web Application TypeScript",
   "author": {
     "name": "Adam Bulmer",
@@ -9,5 +9,7 @@
   },
   "repository": "https://github.com/mintuz/skills",
   "license": "MIT",
-  "keywords": ["typescript"]
+  "keywords": [
+    "typescript"
+  ]
 }

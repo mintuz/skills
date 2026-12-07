@@ -9,7 +9,7 @@ Before you lock a sketch, list every obligation a caller must satisfy outside th
 - **Call ordering:** required setup, session start or multi-step sequence the caller must remember.
 - **Lifecycle:** resource acquisition, disposal, subscription cleanup or task cancellation.
 - **Dependency construction:** configuration, clients, transactions or clocks the caller must assemble and supply.
-- **Errors, retries, partial failure and cancellation:** which failures are transient, whether retries are safe (`principle-make-operations-idempotent`), and what partial state remains if an operation fails or cancels halfway.
+- **Errors, retries, partial failure and cancellation:** which failures are transient, whether retries are safe ([make-operations-idempotent](../../principles/references/make-operations-idempotent.md)), and what partial state remains if an operation fails or cancels halfway.
 - **Latency, throughput, consistency and transactions:** whether reads see recent writes, whether work spans a transaction boundary, and what timeout or cost callers absorb.
 
 Pull these obligations behind the module contract whenever callers would otherwise repeat them. Keep failure modes, side effects and runtime costs explicit so callers handle them honestly.
@@ -22,7 +22,7 @@ For each collaborator that crosses the module boundary, record all eight axes be
 | --- | --- | --- |
 | Runtime locality | In-process or out-of-process? | Sets latency, serialisation, cancellation and partial-failure rules. |
 | Ownership | Owned, jointly owned or third-party? | Sets who can change the contract and how fast. |
-| Trust | Same or different trust and authorisation boundary? | Sets validation and identity checks (`principle-parse-at-the-boundary`). |
+| Trust | Same or different trust and authorisation boundary? | Sets validation and identity checks ([parse-at-the-boundary](../../principles/references/parse-at-the-boundary.md)). |
 | Transactions | Same transaction and consistency boundary? | Determines atomicity versus compensation or idempotent recovery. |
 | Volatility | Stable or volatile mechanism? | Shows whether isolating provider details improves locality. |
 | Statefulness | Stateful or resource-owning? | Sets lifecycle, concurrency, shutdown and composition rules. |
@@ -36,7 +36,7 @@ Always state the fidelity gap. An in-memory store does not prove database constr
 1. **In-process behaviour:** Keep cohesive policy behind the module contract. Add an internal seam only when behaviour varies in production or an untestable collaborator forces one.
 2. **Local resource under application control:** Prefer a real local implementation or high-fidelity stand-in. Inject stable resources (database handle, store, clock) at construction, not on every call. Cover storage or engine rules with integration tests.
 3. **Owned remote capability:** Express the boundary in domain terms. Keep transport, serialisation, auth, retries and telemetry in an adapter. Use a deterministic stateful fake for domain tests and a contract test against the real adapter.
-4. **Third-party capability:** Wrap the provider in a narrow anti-corruption adapter so vendor types and error codes stay private (`principle-hide-representations`). Test domain policy with deterministic fakes; close the fidelity gap with sandbox, recorded-contract or integration tests.
+4. **Third-party capability:** Wrap the provider in a narrow anti-corruption adapter so vendor types and error codes stay private ([hide-representations](../../principles/references/hide-representations.md)). Test domain policy with deterministic fakes; close the fidelity gap with sandbox, recorded-contract or integration tests.
 5. **Nondeterministic capability (time, randomness, IDs, scheduling):** Inject only where control changes observable behaviour. Bind once at composition so callers do not pass test hooks on every call.
 
 ## 4. Examples

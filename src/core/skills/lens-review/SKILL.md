@@ -1,6 +1,6 @@
 ---
 name: lens-review
-description: "USE WHEN reviewing uncommitted work, a branch diff or a pull request through several installed skills, each run as its own review lens; NOT WHEN you need one cold second opinion (double-check), a verdict against a specification (acceptance-review) or the built-in fixed-lens /code-review. Runs each lens in an isolated read-only agent, has a separate agent try to refute every finding, and returns one severity-ranked report."
+description: "USE WHEN reviewing uncommitted work, a branch diff or a pull request through several installed skills, each run as its own review lens; NOT WHEN you need deterministic grep or codebase inventory searches, one cold second opinion (double-check), a verdict against a specification (acceptance-review) or the built-in fixed-lens /code-review. Runs each lens in an isolated read-only agent, has a separate agent try to refute every finding, and returns one severity-ranked report."
 ---
 
 # Lens review
@@ -41,7 +41,7 @@ If a token is not a token in this table and does not name an installed skill, st
 - **PR**: use the forge's *PR details* and *PR diff* rows. Record the PR title, body, base branch and head SHA.
 - **Stacked branch**: if stack metadata names an immediate parent branch, diff against that parent, not against the default branch.
 
-If the diff is empty or the target does not resolve, stop and report that. Do not review.
+If no diff target exists (for example a deterministic grep or repository inventory request), the diff is empty, or the target does not resolve, stop at step 1 and report that. Do not launch lenses.
 
 ## 2. Scout inline
 
@@ -64,6 +64,7 @@ Do not use sub-agents for this step.
 Run every lens node in parallel, in its own context. Brief each one with the lens brief in `references/lenses.md`. Lens nodes do not modify files. Follow the section of [`references/workflow.md`](references/workflow.md) for the host:
 
 - **Claude Code**: the `Workflow` script. A user who invokes this skill has opted in to the workflow.
+- **Antigravity**: `invoke_subagent` with `research` for read-only lenses and verifiers, using reactive wakeup.
 - **No workflow tool** (for example OMP): sub-agents launched in one message.
 - **Codex**: fresh threads or sub-agents.
 - **No sub-agents**: each lens in sequence, labelled `sequential (degraded): not independent`.
@@ -91,7 +92,7 @@ After verification:
 ```markdown
 ## Lens review: <target> — <the change's claim in one line>
 
-**Roster:** <lenses run> · **Scale:** <n lens nodes; m findings verified: c confirmed, r refuted, u unverifiable> · **Runtime:** <workflow | sub-agents | Codex threads | sequential (degraded)>
+**Roster:** <lenses run> · **Scale:** <n lens nodes; m findings verified: c confirmed, r refuted, u unverifiable> · **Runtime:** <workflow | Antigravity research sub-agents | sub-agents | Codex threads | sequential (degraded)>
 
 | Lens | Verdict | Confirmed findings |
 | --- | --- | --- |

@@ -1,11 +1,19 @@
 {
   "name": "core",
-  "version": "7.2.0",
+  "version": "8.0.0",
   "description": "Core skills and tools that aid software development workflows.",
-  "author": { "name": "Adam Bulmer", "email": "[email protected]" },
+  "author": {
+    "name": "Adam Bulmer",
+    "email": "[email protected]"
+  },
   "repository": "https://github.com/mintuz/skills",
   "license": "MIT",
-  "keywords": ["core", "software", "development", "workflows"],
+  "keywords": [
+    "core",
+    "software",
+    "development",
+    "workflows"
+  ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Core",
@@ -13,7 +21,12 @@
     "longDescription": "Reusable skills for reviewing, writing, simplifying, and shipping software changes.",
     "developerName": "Adam Bulmer",
     "category": "Developer Tools",
-    "capabilities": ["Read", "Write"],
-    "defaultPrompt": ["Review this change against its acceptance criteria."]
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Review this change against its acceptance criteria."
+    ]
   }
 }

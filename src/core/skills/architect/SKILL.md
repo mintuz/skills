@@ -34,7 +34,7 @@ Run the `arena` skill to produce the sketch. Hand it:
 - **Runner prompt:** [`references/runner-prompt.md`](references/runner-prompt.md), as each candidate's prompt.
 - **Candidates:** at least two.
 - **Extra criteria**, added to the rubric arena derives:
-  1. **Design it twice.** Candidates are structurally distinct whole-shape alternatives, not point fixes inside one shape (`principle-exhaust-the-design-space`), even when the first looks sufficient. Assign each candidate a distinct constraint lens from [`references/runner-prompt.md`](references/runner-prompt.md) so each commits to its own shape; one that hedges toward a safe middle fails.
+  1. **Design it twice.** Candidates are structurally distinct whole-shape alternatives, not point fixes inside one shape ([exhaust-the-design-space](../principles/references/exhaust-the-design-space.md)), even when the first looks sufficient. Assign each candidate a distinct constraint lens from [`references/runner-prompt.md`](references/runner-prompt.md) so each commits to its own shape; one that hedges toward a safe middle fails.
   2. **Caller first.** Each candidate writes the caller's usage (the README or quickstart a consumer reads, plus two or three realistic call sites) before its types, and its type sketch agrees with that usage.
   3. **Red flags.** Each candidate passes [`references/design-red-flags.md`](references/design-red-flags.md); revise or reject flagged shapes, while keeping intentionally thin edges thin. Assume the next contributor is an agent that sees only the files it opened, copies the nearest example and takes the shortest path that compiles. Prefer the design where a change that looks right from one file is right for the whole repository.
   4. **Interface depth.** Prefer the design that hides more complexity behind a smaller, simpler public surface. A rich interface can keep call chains short by concentrating capability instead of scattering it across layers.
@@ -48,7 +48,7 @@ Arena decides whether candidates run as subagents or are drafted in turn, each t
 
 Default: when implementation is authorised, proceed directly to Phase D with the synthesised design. Opt in to a checkpoint when the invoker asks for one ("/architect with checkpoint", "stop and show me before implementing" or similar): surface the synthesised design and pause for sign-off. A design-only request ends here with the sketch and rationale.
 
-With commit authorisation, the synthesis can ship as its own commit, as the scaffold-first mode of `principle-foundational-thinking`. Planned, scoped breakage during fill-in is fine (`principle-outcome-oriented-execution`).
+With commit authorisation, the synthesis can ship as its own commit, as the scaffold-first mode of [foundational-thinking](../principles/references/foundational-thinking.md). Planned, scoped breakage during fill-in is fine ([outcome-oriented-execution](../principles/references/outcome-oriented-execution.md)).
 
 If the human pushes back on the shape, in a checkpoint or after the fact, treat that as Phase A evidence: re-ground and re-run Phase B before writing more code.
 
@@ -60,7 +60,7 @@ Replace `not implemented` bodies with code and pseudocode with logic. The synthe
 
 ## Phase E: Scrap when the architecture is wrong
 
-If implementation keeps producing friction the sketch cannot absorb, throw the sketch out. Bolting fixes onto a wrong design compounds it (`principle-redesign-from-first-principles`, `principle-fix-root-causes`).
+If implementation keeps producing friction the sketch cannot absorb, throw the sketch out. Bolting fixes onto a wrong design compounds it ([redesign-from-first-principles](../principles/references/redesign-from-first-principles.md), [fix-root-causes](../principles/references/fix-root-causes.md)).
 
 The signal is a _pattern_, not single instances. Tells:
 
@@ -76,8 +76,8 @@ Use judgement. A few edge cases do not condemn an architecture, some problems ar
 When you scrap:
 
 1. Re-run the `how` skill over what has been built.
-2. Redesign as if the new constraints had been day-one assumptions (`principle-redesign-from-first-principles`).
-3. Subtract before adding (`principle-subtract-before-you-add`): the new sketch starts smaller than the old one before it grows.
+2. Redesign as if the new constraints had been day-one assumptions ([redesign-from-first-principles](../principles/references/redesign-from-first-principles.md)).
+3. Subtract before adding ([subtract-before-you-add](../principles/references/subtract-before-you-add.md)): the new sketch starts smaller than the old one before it grows.
 4. Return to Phase B and run `arena` again.
 
 ## Outputs

@@ -48,6 +48,19 @@ Stop when the totals contradict that account, or when the diff includes bulk gen
 
 If you cannot run the command, size the PR and draft from the facts you have, and say the size is unverified. Do not refuse to draft because the stat is missing.
 
+## Pre-PR Checklist
+
+Before opening or marking a PR ready for review, record these four items in the PR description (or report any gap explicitly):
+
+1. **Linter, build and full-test status:** run and report the project's lint, build and full test suite. An isolated single-test pass never overrides a failed full suite.
+2. **TDD proof or exception:** record the RED→GREEN behaviour-test evidence (`tdd`), or name the explicit exception (for example a pure behaviour-preserving refactor under green tests, or documentation-only edits).
+3. **Second opinion on high-risk work:** include the `double-check` verdict whenever the PR contains migrations, concurrency changes or production bug fixes.
+4. **Explicit `Not checked` gap line:** whenever hardware-, device- or environment-only boundaries were exercised only via mocks, simulators or stubs, add a `Not checked:` line naming each unverified boundary ([gaps-are-not-passes](../principles/references/gaps-are-not-passes.md)).
+
+## Visibility Safeguard
+
+Never pass `--public` to `gh gist create` or `gh repo create` without an explicit user grant in the current session ([keep-secrets-out](../principles/references/keep-secrets-out.md)). Default to secret gists and private repositories.
+
 ## Guides
 
 | Guide | Use for |

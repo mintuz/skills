@@ -4,7 +4,7 @@ Load this reference when implementing or reviewing a TypeScript/Node backend fea
 
 ## 1. Pure Domain Types and Rules (Inside)
 
-Keep domain rules synchronous and pure. Pass `now` and identifiers as explicit values (`principle-keep-the-core-pure`).
+Keep domain rules synchronous and pure. Pass `now` and identifiers as explicit values (`core:principles`: `keep-the-core-pure`).
 
 ```typescript
 // src/receipts/domain/eligibility.ts
@@ -37,7 +37,7 @@ export const evaluateReceiptEligibility = (
 
 ## 2. Driving and Driven Ports (Inside, Application-Owned)
 
-Never import vendor SDK clients or SDK DTOs here — not even with `import type`. Declare your own domain shapes and map them inside adapters (`principle-hide-representations`).
+Never import vendor SDK clients or SDK DTOs here — not even with `import type`. Declare your own domain shapes and map them inside adapters (`core:principles`: `hide-representations`).
 
 ```typescript
 // src/receipts/application/ports.ts
@@ -124,7 +124,7 @@ export const createSdkOrderCatalog = (client: OrdersApiClient): OrderCatalog => 
 
 ## 5. Driving Adapter with Boundary Parsing (Outside)
 
-Keep transport syntax parsing (`400`) separate from schema validation (`422`), authenticate before invoking the use case, and map domain outcomes to HTTP status codes (`principle-parse-at-the-boundary`).
+Keep transport syntax parsing (`400`) separate from schema validation (`422`), authenticate before invoking the use case, and map domain outcomes to HTTP status codes (`core:principles`: `parse-at-the-boundary`).
 
 ```typescript
 // src/receipts/adapters/http-send-receipt.ts

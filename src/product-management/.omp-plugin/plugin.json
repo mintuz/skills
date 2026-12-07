@@ -1,6 +1,6 @@
 {
   "name": "product-management",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Product Management Agents and skills to speed up your workflows.",
   "author": {
     "name": "Adam Bulmer",
@@ -9,5 +9,11 @@
   },
   "repository": "https://github.com/mintuz/skills",
   "license": "MIT",
-  "keywords": ["product", "management", "planning", "roadmap", "documentation"]
+  "keywords": [
+    "product",
+    "management",
+    "planning",
+    "roadmap",
+    "documentation"
+  ]
 }

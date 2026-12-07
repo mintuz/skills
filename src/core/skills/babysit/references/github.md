@@ -4,6 +4,7 @@
 | --- | --- |
 | Access | `gh auth status` |
 | Find the open PR | `gh pr list --head <branch> --state open --json number,url,baseRefName,headRefOid` |
+| Previously merged PR | `gh pr list --head <branch> --state merged --json number,url,mergedAt` |
 | Create the PR | `gh pr create --base <base> --head <branch> --title <title> --body-file <file>` |
 | Merge methods | `gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed` |
 | Labels | List: `gh label list`. Apply: `gh pr edit <n> --add-label <label>` |
@@ -16,3 +17,28 @@
 | PR details | `gh pr view <n> --json title,body,baseRefName,headRefOid` |
 | PR diff | `gh pr diff <n>` |
 | Comment on the PR | `gh pr comment <n> --body-file <file>` |
+
+## SHA-pinned JSON poll snippet
+
+Use this structured query in the watcher to verify `headRefOid` and read `statusCheckRollup` in one call without parsing human-readable text:
+
+```bash
+EXPECTED_SHA="$(git rev-parse HEAD)"
+gh pr view <n> --json state,headRefOid,mergeable,mergeStateStatus,statusCheckRollup |
+  jq --arg sha "$EXPECTED_SHA" '{
+    state,
+    headMatches: (.headRefOid == $sha),
+    headRefOid,
+    mergeable,
+    mergeStateStatus,
+    checks: [
+      .statusCheckRollup[] | {
+        name: (.name // .context),
+        status: (.status // .state),
+        conclusion: (.conclusion // null)
+      }
+    ]
+  }'
+```
+
+Reject any poll result where `headMatches` is `false` (stale or superseded checks) and re-sync `EXPECTED_SHA` after every push.

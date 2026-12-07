@@ -1,6 +1,6 @@
 {
   "name": "system-design",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Skills for language-agnostic codebase architecture, layout, operational discipline, and Mermaid visualisation",
   "author": {
     "name": "Adam Bulmer",
@@ -9,5 +9,7 @@
   },
   "repository": "https://github.com/mintuz/skills",
   "license": "MIT",
-  "keywords": ["system-design"]
+  "keywords": [
+    "system-design"
+  ]
 }

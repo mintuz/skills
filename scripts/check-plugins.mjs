@@ -136,4 +136,94 @@ for (const entry of shared.plugins) {
   }
   skillCount += skillNames.length;
 }
+
+const walkFiles = (dir) => {
+  const files = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = resolve(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...walkFiles(full));
+    } else if (entry.isFile()) {
+      files.push(full);
+    }
+  }
+  return files;
+};
+
+// 1. Static link validator for core principles references
+const coreFiles = walkFiles(resolve(root, 'src/core')).filter((file) => file.endsWith('.md'));
+const brokenLinks = [];
+const principleLinkPattern = /(?:\.\.\/){1,2}principles\/references\/([a-z0-9-]+\.md)/g;
+for (const file of coreFiles) {
+  const lines = readFileSync(file, 'utf8').split('\n');
+  lines.forEach((line, index) => {
+    for (const match of line.matchAll(principleLinkPattern)) {
+      const target = resolve(dirname(file), match[0]);
+      if (!existsSync(target)) {
+        brokenLinks.push(`${relative(root, file)}:${index + 1} -> ${match[0]}`);
+      }
+    }
+  });
+}
+assert.deepEqual(brokenLinks, [],
+  `Broken principle reference link(s):\n${brokenLinks.join('\n')}`);
+
+// Also validate links inside src/core/skills/principles/SKILL.md and references/*.md
+const principlesSkillPath = resolve(root, 'src/core/skills/principles/SKILL.md');
+const principlesSkillLines = readFileSync(principlesSkillPath, 'utf8').split('\n');
+const brokenRouterLinks = [];
+principlesSkillLines.forEach((line, index) => {
+  for (const match of line.matchAll(/\]\((references\/[a-z0-9-]+\.md)\)/g)) {
+    const target = resolve(dirname(principlesSkillPath), match[1]);
+    if (!existsSync(target)) {
+      brokenRouterLinks.push(`${relative(root, principlesSkillPath)}:${index + 1} -> ${match[1]}`);
+    }
+  }
+});
+assert.deepEqual(brokenRouterLinks, [],
+  `Broken router reference link(s):\n${brokenRouterLinks.join('\n')}`);
+
+const principleRefFiles = walkFiles(resolve(root, 'src/core/skills/principles/references')).filter((file) => file.endsWith('.md'));
+const brokenSiblingLinks = [];
+for (const file of principleRefFiles) {
+  const lines = readFileSync(file, 'utf8').split('\n');
+  lines.forEach((line, index) => {
+    for (const match of line.matchAll(/\]\(([a-z0-9-]+\.md)\)/g)) {
+      const target = resolve(dirname(file), match[1]);
+      if (!existsSync(target)) {
+        brokenSiblingLinks.push(`${relative(root, file)}:${index + 1} -> ${match[1]}`);
+      }
+    }
+  });
+}
+assert.deepEqual(brokenSiblingLinks, [],
+  `Broken principle sibling reference link(s):\n${brokenSiblingLinks.join('\n')}`);
+
+// 2. Public-boundary deny-list across all files under src/
+const denyList = [
+  { label: 'secret-sauce', pattern: /\bsecret-sauce\b/i },
+  { label: 'work-queue', pattern: /\bwork-queue\b/i },
+  { label: 'task-intake', pattern: /\btask-intake\b/i },
+  { label: 'pr-queue', pattern: /\bpr-queue\b/i },
+  { label: 'factory:', pattern: /\bfactory:/i },
+  { label: 'Agent Runs', pattern: /\bAgent Runs\b/i },
+  { label: 'Astra', pattern: /\bAstra\b/i },
+  { label: 'Fable', pattern: /\bFable\b/i },
+  { label: 'mintuz/lowdown', pattern: /mintuz\/lowdown/i },
+  { label: 'mintuz/wakewise', pattern: /mintuz\/wakewise/i },
+];
+const boundaryViolations = [];
+for (const file of walkFiles(resolve(root, 'src'))) {
+  const lines = readFileSync(file, 'utf8').split('\n');
+  lines.forEach((line, index) => {
+    for (const rule of denyList) {
+      if (rule.pattern.test(line)) {
+        boundaryViolations.push(`${relative(root, file)}:${index + 1} matched "${rule.label}"`);
+      }
+    }
+  });
+}
+assert.deepEqual(boundaryViolations, [],
+  `Public-boundary deny-list violation(s):\n${boundaryViolations.join('\n')}`);
+
 console.log(`Validated ${pluginNames.length} plugins and ${skillCount} skills for Codex, Claude Code, OMP and Antigravity.`);

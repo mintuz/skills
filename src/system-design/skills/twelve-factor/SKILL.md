@@ -117,9 +117,9 @@ Invoke these companion skills when work crosses their boundary:
 | --- | --- |
 | Isolate backing services behind driven ports and swappable adapters | `hexagonal-architecture` |
 | Drive config validation, graceful shutdown, correlation logging, and wiring with behavioural tests | `tdd` |
-| Parse and validate external config, stored schemas, and network payloads at trust boundaries | `principle-parse-at-the-boundary` |
-| Keep credentials and unneeded personal data out of templates, logs, crash reports, and client bundles | `principle-keep-secrets-out` |
-| Make retried jobs, event handlers, migrations, and crash recovery converge safely | `principle-make-operations-idempotent` |
+| Parse and validate external config, stored schemas, and network payloads at trust boundaries | `core:principles`: `parse-at-the-boundary` |
+| Keep credentials and unneeded personal data out of templates, logs, crash reports, and client bundles | `core:principles`: `keep-secrets-out` |
+| Make retried jobs, event handlers, migrations, and crash recovery converge safely | `core:principles`: `make-operations-idempotent` |
 
 ## References
 

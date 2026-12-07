@@ -55,7 +55,7 @@ Adapt disposability to short-lived isolates:
 
 - **Keep cold starts fast.** Minimise bundle size and top-level imports. Avoid heavy synchronous computation at module evaluation time while still validating required configuration before handling requests.
 - **Stay inside platform execution limits.** Respect CPU and wall-clock ceilings. Enqueue slow or multi-step work onto a managed queue instead of holding an HTTP invocation open. Use `ctx.waitUntil(...)` only for bounded, non-critical background flushing (such as telemetry), never for durable business writes.
-- **Make every handler idempotent and re-entrant.** Managed queues and webhooks deliver at least once, and a function can terminate mid-execution. Key every durable write and outbound side effect on a stable event or message ID so retries converge safely (hand over to `principle-make-operations-idempotent`).
+- **Make every handler idempotent and re-entrant.** Managed queues and webhooks deliver at least once, and a function can terminate mid-execution. Key every durable write and outbound side effect on a stable event or message ID so retries converge safely (hand over to `core:principles`: `make-operations-idempotent`).
 
 ## Concurrency: Platform Scaling, Queues, and Cron Triggers (Factor VIII)
 

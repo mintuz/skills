@@ -1,8 +1,8 @@
 # Investigate
 
-A question about how, why, impact or consequences. The deliverable is a cited explanation or a recommendation, not a change. Leave the subject unchanged (principle-investigate-read-only): no branch, commit, PR or `babysit`, and no `architect`.
+A question about how, why, impact or consequences. The deliverable is a cited explanation or a recommendation, not a change. Leave the subject unchanged ([investigate-read-only](../../principles/references/investigate-read-only.md)): no branch, commit, PR or `babysit`, and no `architect`.
 
-1. **Restate the question.** Write the question and its scope in one sentence (principle-state-the-scope).
+1. **Restate the question.** Write the question and its scope in one sentence ([state-the-scope](../../principles/references/state-the-scope.md)).
 2. **Pick the skill.** For how code works, use `how`. For why it was built, also use `why`. For what a change can break, use `blast-radius`. For an explanation of a PR or diff, use `explain-diff` when it is installed, or `how` on the diff. For earlier work, use `recall`.
 3. **Gather the evidence.** Read the code and its history. When a run can answer the question, run it. When the user offers a hunch or a premise, test it as one hypothesis.
 4. **Shape the answer.** Give the answer in the first sentence, then use the shape that fits the question:

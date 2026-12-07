@@ -29,9 +29,17 @@ git status
 # Verify commits are ready
 git fetch origin && git log origin/main..HEAD --oneline
 
+# Mandatory merged-PR branch check (avoid reusing a previously merged branch name)
+# GitHub:
+gh pr list --head <branch> --state merged --json number,url,mergedAt
+# Forgejo/Gitea:
+tea pulls list --state closed
+
 # Ensure branch is pushed
 git push -u origin HEAD
 ```
+
+If the branch name already belongs to a previously merged PR, stop before pushing or opening a new PR on that branch name and propose a fresh branch cut from `origin/<base>` instead.
 
 ### 2. Create PR with HEREDOC
 

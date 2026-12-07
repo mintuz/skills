@@ -1,11 +1,24 @@
 {
   "name": "web",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "Skills and tools for building and maintaining web applications.",
-  "author": { "name": "Adam Bulmer", "email": "[email protected]", "url": "https://github.com/mintuz" },
+  "author": {
+    "name": "Adam Bulmer",
+    "email": "[email protected]",
+    "url": "https://github.com/mintuz"
+  },
   "repository": "https://github.com/mintuz/skills",
   "license": "MIT",
-  "keywords": ["web", "design", "ui", "ux", "css", "html", "javascript", "typescript"],
+  "keywords": [
+    "web",
+    "design",
+    "ui",
+    "ux",
+    "css",
+    "html",
+    "javascript",
+    "typescript"
+  ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
@@ -14,7 +27,12 @@
     "longDescription": "Skills for React, CSS, testing, state modelling, and interface design.",
     "developerName": "Adam Bulmer",
     "category": "Developer Tools",
-    "capabilities": ["Read", "Write"],
-    "defaultPrompt": ["Review and improve this web interface."]
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Review and improve this web interface."
+    ]
   }
 }

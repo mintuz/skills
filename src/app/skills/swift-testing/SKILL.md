@@ -15,7 +15,7 @@ Author, modernise, and diagnose Swift Testing suites (`import Testing`), and mig
 - Assert one behaviour per test function; split a test that checks unrelated behaviours.
 - Mark the test function `async` / `throws` when needed.
 - Swift Testing and XCTest run side by side in the same test target and even in the same file; a project that keeps XCTest targets or classes is a supported end state.
-- When a migration would be too large to review or bisect, convert an XCTest target in stages: give the staged order, migrate one class or small batch per stage, and keep the target green between stages (`principle-sequence-verifiable-units`).
+- When a migration would be too large to review or bisect, convert an XCTest target in stages: give the staged order, migrate one class or small batch per stage, and keep the target green between stages (`core:principles`: `sequence-verifiable-units`).
 - **What stays on XCTest:** Swift Testing offers no UI-automation replacement for XCUITest (`XCUIApplication`) and no performance-measurement replacement for XCTest's `measure { ... }` baseline API. Keep `measure { ... }` performance tests on XCTest (other methods in the same `XCTestCase` can still migrate) and keep `XCUIApplication` UI test targets on XCTest (`app:xcuitest`). (Only when a user explicitly asks to migrate an `XCUIAutomation` bundle on Xcode 27+, read `references/xcuiautomation-migration.md`.)
 - **Public API only:** Never introduce underscore-prefixed symbols such as `#_sourceLocation`; use the full `SourceLocation(fileID:filePath:line:column:)` initialiser (leave pre-existing `#_sourceLocation` usages untouched during modernisation).
 
@@ -80,18 +80,18 @@ Survey candidate files in one pass before editing; settle naming and `struct` vs
 ## Parameterised, Parallel, and Modernised Suites
 
 - Collapse tests that loop over inputs or repeat identical logic across functions into `@Test(arguments:)` with immutable, `Sendable` arguments. Give every parameterised case struct a distinct name/identifier and `CustomTestStringConvertible` (`var testDescription: String`) so each failing case is independently identifiable.
-- Tests and parameterised cases run in parallel by default. Create every mutable fixture (in-memory database container, context, object under test, seeded records) inside each test invocation; share only immutable case data (`principle-separate-before-serializing-shared-state`).
+- Tests and parameterised cases run in parallel by default. Create every mutable fixture (in-memory database container, context, object under test, seeded records) inside each test invocation; share only immutable case data (`core:principles`: `separate-before-serializing-shared-state`).
 - Swift Testing does not isolate `static` properties, singletons, or global state between tests; never reach a mutable fixture through one.
 - Audit existing suites so `@MainActor` and `.serialized` remain only where required, and promote unnecessary `Issue.record` guards into `#expect`/`try #require`.
-- Never alter production concurrency merely to work around test shared state. Prove a flake fixed with repeated full-target runs under normal parallel execution, the expected case count, and fresh result bundles; one isolated pass is insufficient (`principle-scale-verification`).
+- Never alter production concurrency merely to work around test shared state. Prove a flake fixed with repeated full-target runs under normal parallel execution, the expected case count, and fresh result bundles; one isolated pass is insufficient (`core:principles`: `scale-verification`).
 
 ## Reading Results Under `xcodebuild`
 
 `app:xcode-dev-loop` owns running `xcodebuild` and interpreting results; keep these rules whenever you diagnose a Swift Testing run:
 
 - `Executed 0 tests, with 0 failures` is the empty XCTest summary; it proves nothing about Swift Testing tests.
-- Give every run a fresh `-resultBundlePath <bundle>` and read the verdict with `xcrun xcresulttool get test-results summary --path <bundle>`: a pass requires the expected non-zero test count, no failure or crash, and a zero exit status (`principle-prove-it-works`).
+- Give every run a fresh `-resultBundlePath <bundle>` and read the verdict with `xcrun xcresulttool get test-results summary --path <bundle>`: a pass requires the expected non-zero test count, no failure or crash, and a zero exit status (`core:principles`: `prove-it-works`).
 - Take the expected test count from the target's tests or test plan, never from the run being judged.
-- A run that executed zero tests is never a pass, whatever its exit status (`principle-gaps-are-not-passes`). Check the selection first: confirm `-only-testing` matches any renamed suite/test and that the target is in the test plan.
+- A run that executed zero tests is never a pass, whatever its exit status (`core:principles`: `gaps-are-not-passes`). Check the selection first: confirm `-only-testing` matches any renamed suite/test and that the target is in the test plan.
 - When `test-without-building` fails to load the test bundle, no test ran and disabling a test (`.disabled()`) cannot make a bundle that never loads succeed. Rerun with `xcodebuild test` and a fresh result bundle so the build graph runs first; a load error names the missing library, not the root cause.
-- When the test runner hangs before establishing connection, shut down only a run-owned pinned simulator (`xcrun simctl shutdown <udid>`), then retry once with a fresh result-bundle path (`principle-clean-up-what-you-started`).
+- When the test runner hangs before establishing connection, shut down only a run-owned pinned simulator (`xcrun simctl shutdown <udid>`), then retry once with a fresh result-bundle path (`core:principles`: `clean-up-what-you-started`).

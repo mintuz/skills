@@ -42,7 +42,7 @@ Add a lens only when the scout finds its signal in the diff or in the project's 
 | `reducer` | The change claims to reduce complexity |
 | `yagni` | New abstractions, options or extension points with no current caller |
 
-Do not add a `principle-*` skill unless the user names it.
+Do not add `principles` or individual principle references unless the user names them.
 
 ## Lens brief
 
@@ -51,9 +51,9 @@ Fill this brief for each lens node. For the `quality` lens, replace item 1 with 
 ```text
 You are one lens in a multi-agent code review. Your lens is the `<skill>` skill.
 
-1. Load the skill with the Skill tool: "<skill>". If that fails, try
-   "<plugin>:<skill>". If that fails, Read <path>/SKILL.md. Follow the
-   skill's own instructions, including its references when they apply.
+1. Load the `<skill>` skill using your host's skill loader, or read
+   `<path>/SKILL.md` directly from disk. Follow the skill's own
+   instructions, including its references when they apply.
 2. Scope: the diff below, base <ref>, head <ref>. Judge only what your skill
    governs. Sibling lenses in this run: <names>. Their concerns are
    off-limits, even when you see a problem.

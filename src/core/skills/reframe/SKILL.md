@@ -25,7 +25,7 @@ Add no filler.
 
 ## Citations
 
-Open every link and confirm that the page uses the term in that sense. A title, a search snippet or memory is not confirmation (`principle-observe-dont-infer`). Cut each citation that you cannot confirm, and keep the term. If you cannot open links, for example because network access is unavailable, cut every citation and say that citations were cut for that reason (`principle-gaps-are-not-passes`).
+Open every link and confirm that the page uses the term in that sense. A title, a search snippet or memory is not confirmation ([observe-dont-infer](../principles/references/observe-dont-infer.md)). Cut each citation that you cannot confirm, and keep the term. If you cannot open links, for example because network access is unavailable, cut every citation and say that citations were cut for that reason ([gaps-are-not-passes](../principles/references/gaps-are-not-passes.md)).
 
 ## Related skills
 

@@ -24,18 +24,18 @@ Any client, request model, or data-transfer object (DTO) exported by a third-par
 
 - A dependency object whose fields are SDK client types is not a set of ports, even when tests supply fakes.
 - Structural compatibility between an SDK client and your required interface never justifies skipping an adapter.
-- Declare your own domain types inside and translate between SDK shapes and domain types inside a driven adapter (`principle-hide-representations`).
+- Declare your own domain types inside and translate between SDK shapes and domain types inside a driven adapter (`core:principles`: `hide-representations`).
 
 ### Adding a feature (ordered procedure)
 
-1. Put business rules (time windows, eligibility checks, filters, message text, truncation, authorisation rules) in a pure inside function that receives domain values, clock values, and identifiers as inputs (`principle-keep-the-core-pure`). Adapters receive finished values and translate them to technology shapes.
+1. Put business rules (time windows, eligibility checks, filters, message text, truncation, authorisation rules) in a pure inside function that receives domain values, clock values, and identifiers as inputs (`core:principles`: `keep-the-core-pure`). Adapters receive finished values and translate them to technology shapes.
 2. Declare ports inside, beside their innermost consumer:
    - Driving ports name the actor capability (`For<Verb>ing<Noun>`, such as `ForPlacingOrders` or `ForSendingReceipts`).
    - Driven ports name the business role (`OrderRepository`, `PaymentGateway`, `ReceiptSender`) or keep the repository's existing `For...` convention if it already uses one.
    - Port signatures use domain types only; never expose wire, storage, framework, or SDK types.
-3. Write one thin driven adapter per driven port to translate between port types and external technology. Write a thin driving adapter (route, UI view, CLI command, queue handler, or system intent) that parses untrusted input (`principle-parse-at-the-boundary`), invokes the driving port, and translates the result.
+3. Write one thin driven adapter per driven port to translate between port types and external technology. Write a thin driving adapter (route, UI view, CLI command, queue handler, or system intent) that parses untrusted input (`core:principles`: `parse-at-the-boundary`), invokes the driving port, and translates the result.
 4. Wire concrete clients, adapters, and use cases in the composition root only. Keep the composition root's public caller signature unchanged: it still receives external clients or configuration from its caller and constructs adapters internally.
-5. Test the use case through its driving port using hand-written stateful or recording fakes of the driven ports (`principle-test-behavior-not-implementation`). Test each adapter separately at its real technology boundary.
+5. Test the use case through its driving port using hand-written stateful or recording fakes of the driven ports (`core:principles`: `test-behavior-not-implementation`). Test each adapter separately at its real technology boundary.
 
 ### Changing a use case that still imports an SDK directly
 
@@ -102,7 +102,7 @@ Vocabulary:
 
 - Driven adapters translate expected external outcomes (such as uniqueness violations or optimistic version conflicts) into explicit domain or application result types.
 - Unexpected infrastructure failures (network drop, disk full, timeout) propagate to the top-level error handler. Domain code never catches infrastructure errors because it does not know infrastructure exists.
-- Protect retried commands and external side effects with durable identity, optimistic concurrency, or reconciliation contracts at the application/adapter boundary (`principle-make-operations-idempotent`).
+- Protect retried commands and external side effects with durable identity, optimistic concurrency, or reconciliation contracts at the application/adapter boundary (`core:principles`: `make-operations-idempotent`).
 
 ### Composition root (configurator)
 
@@ -117,7 +117,7 @@ Vocabulary:
 | --- | --- | --- |
 | Authentication (who are you?) | Driving adapter | Verify credentials or session at the edge; pass a provider-free authenticated principal inward |
 | Authorisation (are you allowed?) | Domain / application | Evaluate permissions as business rules on domain data and the authenticated principal |
-| Untrusted input schema parsing | Driving adapter | Parse transport syntax and boundary schemas at the edge (`principle-parse-at-the-boundary`) |
+| Untrusted input schema parsing | Driving adapter | Parse transport syntax and boundary schemas at the edge (`core:principles`: `parse-at-the-boundary`) |
 | Business invariant validation | Domain | Validate business rules on typed domain values and return explicit domain results |
 | Technical telemetry and correlation | Adapters / decorators | Log request cycles, timings, and trace IDs outside; domain never imports a logger or sees a trace ID |
 | Domain-significant observations | Driven Domain Probe port or domain events | Announce business-significant facts through a severity-free, fire-and-forget driven port (or existing domain event publisher); test with recording fakes |
@@ -138,11 +138,11 @@ Vocabulary:
 
 Apply these local principles rather than repeating their theory here:
 
-- `principle-keep-the-core-pure` — keep business decisions in pure functions behind thin shells.
-- `principle-hide-representations` — keep vendor, wire, storage, and framework shapes outside port boundaries.
-- `principle-parse-at-the-boundary` — validate untrusted external input at driving and driven edges.
-- `principle-test-behavior-not-implementation` — assert observable behaviour and state through ports, not mock call choreography.
-- `principle-make-operations-idempotent` — design retried writes and external effects to converge safely.
+- `core:principles`: `keep-the-core-pure` — keep business decisions in pure functions behind thin shells.
+- `core:principles`: `hide-representations` — keep vendor, wire, storage, and framework shapes outside port boundaries.
+- `core:principles`: `parse-at-the-boundary` — validate untrusted external input at driving and driven edges.
+- `core:principles`: `test-behavior-not-implementation` — assert observable behaviour and state through ports, not mock call choreography.
+- `core:principles`: `make-operations-idempotent` — design retried writes and external effects to converge safely.
 
 ## Handovers
 

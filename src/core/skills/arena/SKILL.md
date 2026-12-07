@@ -22,7 +22,7 @@ Every candidate gets the same prompt, so the prompt is the contract.
    - **In-session**: every other case. You draft each candidate in turn.
 
    When the host offers a single model or provider, say so in the synthesis note: every candidate shares its blind spots.
-4. Give each candidate its own output location: a git worktree where possible, otherwise a scratch directory such as `/tmp/arena-<slug>/candidate-<n>/` (`principle-separate-before-serializing-shared-state`).
+4. Give each candidate its own output location: a git worktree where possible, otherwise a scratch directory such as `/tmp/arena-<slug>/candidate-<n>/` ([separate-before-serializing-shared-state](../principles/references/separate-before-serializing-shared-state.md)).
 
 **Complete when:** the artifact, the rubric, the mode, N and each candidate's output location are written down.
 
@@ -49,13 +49,13 @@ The judge is a subagent, so it needs the delegated mode. In in-session mode you 
 
 Read every candidate end to end before picking. Score each against the rubric criterion by criterion, not on holistic feel, and compare with the judge. Agreement on the base confirms the pick. Disagreement means one of you is biased or the rubric is ambiguous: read both rationales before deciding.
 
-Pick the base a future maintainer can extend most easily without breaking invariants. When two tie, prefer the cleaner boundary or the smaller API (`principle-minimize-reader-load`).
+Pick the base a future maintainer can extend most easily without breaking invariants. When two tie, prefer the cleaner boundary or the smaller API ([minimize-reader-load](../principles/references/minimize-reader-load.md)).
 
 **Complete when:** every candidate has a score per criterion and the base is named with its reason.
 
 ## Phase E: Graft
 
-Walk each losing candidate once more for what is worth porting into the base: usually one or two things per candidate, not most of it. Fold each graft in by hand, rewritten in the base's terms, so the result stays coherent under one mental model (`principle-redesign-from-first-principles`).
+Walk each losing candidate once more for what is worth porting into the base: usually one or two things per candidate, not most of it. Fold each graft in by hand, rewritten in the base's terms, so the result stays coherent under one mental model ([redesign-from-first-principles](../principles/references/redesign-from-first-principles.md)).
 
 When the candidates converge on one shape, that is consensus: record it and ship the consensus shape with no graft. When they diverge wildly, Phase A was under-specified: reframe and rerun from Phase A instead of averaging the divergence.
 
@@ -63,7 +63,7 @@ When the candidates converge on one shape, that is consensus: record it and ship
 
 ## Phase F: Verify
 
-Verify the synthesised artifact like any other output (`principle-prove-it-works`). When verification finds a problem the arena missed, trace it back: either Phase A was wrong (reframe and rerun) or a candidate caught it and the graft was missed (return to Phase E). Fix it in the arena and verify again; the hand-off carries a passing result.
+Verify the synthesised artifact like any other output ([prove-it-works](../principles/references/prove-it-works.md)). When verification finds a problem the arena missed, trace it back: either Phase A was wrong (reframe and rerun) or a candidate caught it and the graft was missed (return to Phase E). Fix it in the arena and verify again; the hand-off carries a passing result.
 
 **Complete when:** verification passes on the synthesised artifact.
 

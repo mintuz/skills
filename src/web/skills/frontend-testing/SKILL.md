@@ -14,7 +14,7 @@ This skill covers tests that run against a DOM inside a test runner, such as Vit
 - **End-to-end and cross-page journeys:** cross-document navigation, redirects, real servers, downloads, extra browser tabs, and real cookie behaviour such as `HttpOnly`, `Secure` and `SameSite`. Reasons: jsdom does not navigate between documents or open real tabs. A real server sets an `HttpOnly` cookie, and page scripts cannot read it, so `document.cookie` in jsdom cannot prove it. Exception: jsdom holds a URL and a cookie jar, so a client-side URL or `document.cookie` check inside one document is in scope.
 - **Visual appearance:** computed layout, real fonts, screenshots and visual-regression diffs. Reason: jsdom does not lay out or paint, so it cannot report a size, a position or a rendered colour.
 
-To decline (`principle-state-the-scope`):
+To decline (`core:principles`: `state-the-scope`):
 
 1. For each declined part, write its reason from the list above. A named replacement tool is not a reason.
 2. Name the replacement: Playwright or Cypress for a journey; a screenshot or visual-regression comparison in a real browser for appearance.
@@ -26,7 +26,7 @@ Do not offer a jsdom test that fakes the navigation, the server or the rendering
 
 ## Use the project's test libraries
 
-Use the runner, matchers, network stub and helpers the project already has. Do not add a testing dependency or a lint plugin unasked (`principle-reuse-before-building`).
+Use the runner, matchers, network stub and helpers the project already has. Do not add a testing dependency or a lint plugin unasked (`core:principles`: `reuse-before-building`).
 
 - **Interactions:** Use `userEvent` from `@testing-library/user-event`, created with `userEvent.setup()` in each test. Use `fireEvent` only for an event that `userEvent` does not support, or when the project shows that `user-event` is not installed. In the second case, say that `user-event` would model the interaction more closely.
 - **Matchers:** Use jest-dom matchers such as `toBeInTheDocument()` and `toBeDisabled()`. Only when the project shows that its setup does not register jest-dom, assert absence with `toBeNull()`, text with `textContent`, and state with the element's own property, such as `disabled`.
@@ -35,7 +35,7 @@ Use the runner, matchers, network stub and helpers the project already has. Do n
 
 ## Test behaviour, not implementation
 
-Test what users see and do through the DOM: clicks, typing and visible text (`principle-test-behavior-not-implementation`). For each assertion, ask which plausible wrong implementation would still pass. Write the assertion that fails on it.
+Test what users see and do through the DOM: clicks, typing and visible text (`core:principles`: `test-behavior-not-implementation`). For each assertion, ask which plausible wrong implementation would still pass. Write the assertion that fails on it.
 
 Mount the real component under test. Let it own its markup and event wiring. Do not read or set its internal state. Do not write your own listener and then assert that it ran. Return a runnable test that imports the code under test. When the task does not give the module path, import from an assumed path beside the test file and say that the path is assumed.
 

@@ -11,7 +11,7 @@ description: WHEN using framework-neutral TDD Red-Green-Refactor in any project;
 
 This is non-negotiable: production code that adds or changes behaviour without a failing test demanding it is not TDD. Refactoring is the one exception: it changes structure while every test stays green, so it demands no new failing test.
 
-Only an actual failing-before and passing-after behaviour test proves a RED/GREEN cycle. A build, typecheck or static page render does not replace it. Direct interaction with an identified running artifact and its observed effects is valid bounded runtime evidence, but does not retroactively prove TDD. Keep that evidence; if a fix preceded its test, reverse only your own fix, preserve unrelated work, and run the discriminating regression against pre-fix code before reapplying the minimal implementation. Report the command, result and what it proves at each transition (`principle-prove-it-works`).
+Only an actual failing-before and passing-after behaviour test proves a RED/GREEN cycle. A build, typecheck or static page render does not replace it. Direct interaction with an identified running artifact and its observed effects is valid bounded runtime evidence, but does not retroactively prove TDD. Keep that evidence; if a fix preceded its test, reverse only your own fix, preserve unrelated work, and run the discriminating regression against pre-fix code before reapplying the minimal implementation. Report the command, result and what it proves at each transition ([prove-it-works](../principles/references/prove-it-works.md)).
 
 Use the project's existing runner and test framework across web, iOS, CLI,
 library and service projects. Retain existing XCTest suites, including `measure`
@@ -37,11 +37,11 @@ Never duplicate an existing test.
 **Rules:**
 
 - An unexpected pass is a stop condition. Do not add or adapt the implementation. Inspect the production code and name the reason for the pass: the behaviour already exists, the test is ineffective, or your own production edit is already in the working tree. Strengthen an ineffective test and rerun it. Stop the slice when the behaviour already exists.
-- A pass caused by your own production edit is a false RED, not evidence. Reverse only your own edit, keep the test, and rerun it. Never revert, stash, or reset work you did not write (`principle-preserve-unrelated-work`).
+- A pass caused by your own production edit is a false RED, not evidence. Reverse only your own edit, keep the test, and rerun it. Never revert, stash, or reset work you did not write ([preserve-unrelated-work](../principles/references/preserve-unrelated-work.md)).
 - Run the narrowest scope that exercises the new test, then confirm the failure is the one you intended. A broad run buries that failure in unrelated output.
 - Start with the simplest behaviour.
 - Test ONE thing at a time. Write the next test only after the current one is green. Record the behaviours still to come as a list or as empty placeholders, never as further written tests.
-- Test business behaviour, not implementation (`principle-test-behavior-not-implementation`).
+- Test business behaviour, not implementation ([test-behavior-not-implementation](../principles/references/test-behavior-not-implementation.md)).
 - Name tests to document intent.
 - Use fresh, explicit test data: factories in JavaScript/TypeScript; simple local immutable Swift values need no factory. Keep owned-resource lifecycle hooks.
 
@@ -51,15 +51,15 @@ Write the **minimum** code to make the current test pass. Nothing more.
 
 **Rules:**
 
-- No "just in case" logic or speculative features (`principle-foundational-thinking`).
+- No "just in case" logic or speculative features ([foundational-thinking](../principles/references/foundational-thinking.md)).
 - If you are writing more than the test needs, STOP and question why.
-- After focused GREEN, run the relevant existing regression suite as a distinct check before declaring the slice safe (`principle-scale-verification`).
+- After focused GREEN, run the relevant existing regression suite as a distinct check before declaring the slice safe ([scale-verification](../principles/references/scale-verification.md)).
 
 ### 3. REFACTOR - Assess and Improve
 
 After every GREEN, assess whether refactoring would add value: once per behaviour, not once after a batch. If the code is already clean, move on. The `refactoring` skill owns the full procedure; these rules apply in every cycle:
 
-- Secure a reversible GREEN baseline first. Commit the green code when you are allowed to commit; when the user forbids a commit, keep the green state recoverable another way. Never refactor code you cannot restore (`principle-capture-the-baseline`).
+- Secure a reversible GREEN baseline first. Commit the green code when you are allowed to commit; when the user forbids a commit, keep the green state recoverable another way. Never refactor code you cannot restore ([capture-the-baseline](../principles/references/capture-the-baseline.md)).
 - Assess the changed, covered code before expanding to untested areas. Name the cleanup justified by the available code. If no worthwhile cleanup is justified, say so and leave that code unchanged. Never invent a cleanup to complete the cycle.
 - Refactor only code that green tests already cover. For untested code, first write a characterisation test that records the output the code actually produces today and passes against unchanged production code. Without it, leave the code alone, whether or not it looks trivial.
 - Keep external APIs unchanged and all tests passing.
@@ -70,7 +70,7 @@ After every GREEN, assess whether refactoring would add value: once per behaviou
 | Guide | Use for |
 | --- | --- |
 | [workflow-examples.md](references/workflow-examples.md) | Full RED-GREEN-REFACTOR walkthroughs (free shipping, payment validation); when to refactor vs move on |
-| [test-factories.md](references/test-factories.md) | Factory functions with overrides, why they beat `let`/`beforeEach`, composing factories, organising tests by behaviour, no 1:1 test-to-implementation mapping, 100% coverage through behaviour |
+| [test-factories.md](references/test-factories.md) | Factory functions with overrides, why they beat `let`/`beforeEach`, composing factories, organising tests by behaviour, no 1:1 test-to-implementation mapping, behaviour-driven coverage of main and critical failure paths |
 | [violations.md](references/violations.md) | Critical violations, high-priority issues, style issues, behaviour vs implementation examples |
 | [patterns.md](references/patterns.md) | Behaviour-focused tests, public-API-only testing, factories with schema validation, composing factories, test naming and organisation |
 
@@ -120,4 +120,3 @@ Does this code make the current failing test pass?
 - [ ] Test names describe business behaviour
 - [ ] Edge cases covered
 - [ ] Test organisation reflects business features
-- [ ] 100% coverage achieved through behaviour testing
