@@ -77,7 +77,7 @@ Agent instructions...
 **Required:** `name`, `description`.
 **Optional:** `tools`, `model` (`sonnet`, `opus` or `haiku`), `color`.
 
-If an agent runs in more than one harness, omit `model`, and declare list fields (`skills`, `tools`) as YAML arrays rather than comma-separated strings. Antigravity requires YAML arrays for list fields and rejects comma-separated strings in agent frontmatter. When a cross-harness subagent needs full tool access across harnesses (including Antigravity), declare `subagent: true`, `mainAgent: false`, `inheritCustomizations: true`, and a YAML array of `tools` covering the target harnesses, then validate with `agy plugin validate --strict ./src/<plugin>`. Otherwise omit `tools` when the host default suffices. OMP ignores the `model` of a Claude-format plugin agent.
+If an agent runs in more than one harness, omit `tools` and `model`, and declare list fields (`skills`) as YAML arrays rather than comma-separated strings. Tool names and model names differ between Claude Code, Codex, OMP and Antigravity: Antigravity requires YAML arrays for list fields, rejects comma-separated strings in agent frontmatter, and fails subagent startup at runtime if `tools` contains any name outside Antigravity's own tool registry, while Claude Code and OMP treat `tools` as a strict allowlist of their native names. When an Antigravity subagent needs explicit write tools (`read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web`), configure a host-local override under `~/.gemini/config/agents/<name>.md` rather than putting host-specific tool names in a shared plugin agent. OMP ignores the `model` of a Claude-format plugin agent.
 
 ## Command Definition Format
 
