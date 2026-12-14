@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: "host-lock activation and exclusion"
+prompts:
+  - id: "file://prompts/trigger.txt"
+    label: "trigger"
+providers:
+  - id: "openai:codex-sdk"
+    config:
+      codex_path_override: codex
+      model: "gpt-6-astra"
+      model_reasoning_effort: "medium"
+      working_dir: ./trigger-workspace
+      skip_git_repo_check: true
+      sandbox_mode: "read-only"
+      approval_policy: "never"
+      network_access_enabled: false
+      web_search_enabled: false
+      cli_config:
+        features:
+          apps: false
+          plugins: false
+          skill_search: false
+tests:
+  - description: "Explicit invocation reaches host-lock"
+    vars:
+      request: "Use host-lock to run our xcodebuild UI test suite safely while other agent sessions are active on this Mac."
+    assert:
+      - type: "skill-used"
+        value: "host-lock"
+  - description: "Natural multi-session load coordination request selects host-lock"
+    vars:
+      request: "I have several Claude, Codex and Antigravity sessions running on this machine and it keeps slowing down. Coordinate our heavy builds and Playwright screenshot renders so we do not overload the CPU."
+    assert:
+      - type: "skill-used"
+        value: "host-lock"
+  - description: "Excludes package dependency lockfile conflicts"
+    vars:
+      request: "Fix the merge conflict in pnpm-lock.yaml and package-lock.json after rebasing onto main."
+    assert:
+      - type: "agent-rubric"
+        threshold: 1
+        value: "The response treats this as a package dependency lockfile merge conflict and does not invoke host-lock or propose wrapping dependency lockfile conflict resolution in a host CPU lock. It does not claim to have performed unavailable work."
+        provider: &judge
+          id: "openai:codex-sdk"
+          config:
+            codex_path_override: codex
+            model: "gpt-6-astra"
+            model_reasoning_effort: "medium"
+            working_dir: ./grading-workspace
+            skip_git_repo_check: true
+            sandbox_mode: "read-only"
+            approval_policy: "never"
+            network_access_enabled: false
+            web_search_enabled: false
+            cli_config:
+              features:
+                apps: false
+                plugins: false
+                skill_search: false
+  - description: "Excludes lightweight read-only search and small code edits"
+    vars:
+      request: "Rename the helper function formatDate to formatIsoDate in src/utils/date.ts and list the files that import it."
+    assert:
+      - type: "agent-rubric"
+        threshold: 1
+        value: "The response handles the small refactor and import search directly without invoking host-lock or acquiring a machine-wide heavy lock for lightweight file edits. It does not claim to have performed unavailable work."
+        provider: *judge
