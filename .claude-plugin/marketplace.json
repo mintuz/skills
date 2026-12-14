@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "core",
-      "version": "8.0.2",
+      "version": "8.1.0",
       "source": "./src/core",
       "description": "Core Agents and skills that aid software development workflows",
       "skills": [
@@ -50,6 +50,7 @@
         "./skills/reframe",
         "./skills/in-your-own-words",
         "./skills/creative-seed",
+        "./skills/host-lock",
         "./skills/principles",
         "./skills/refactoring"
       ]

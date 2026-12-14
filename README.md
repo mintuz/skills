@@ -411,6 +411,7 @@ The [verification evidence record](evals/verification-skillset-native-results.js
 | [`reframe`](src/core/skills/reframe/SKILL.md) | Manual-only. Teach the expert terms for what you are building, borrow terms from neighbouring fields, then rewrite your description |
 | [`in-your-own-words`](src/core/skills/in-your-own-words/SKILL.md) | Manual-only. Restate the user's goals and the problem they are trying to solve |
 | [`creative-seed`](src/core/skills/creative-seed/SKILL.md) | Derive each UI concept's creative direction from a deterministic seed string that the design never shows |
+| [`host-lock`](src/core/skills/host-lock/SKILL.md) | Serialise heavy local jobs across concurrent agent sessions through one FIFO lock wrapper and bounded concurrency |
 
 `writing-for-agents` covers cross-agent messages, agent instructions, and the creation or update of skills. It removes repeated instructions and filler without dropping operational constraints.
 
