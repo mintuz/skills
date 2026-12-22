@@ -524,10 +524,6 @@ def cmd_run(args: list) -> int:
                 sig = signal_state["sig"]
                 terminate_process_group(proc, sig, kill_grace)
                 return 128 + sig
-            if hold_deadline is not None and time.monotonic() >= hold_deadline:
-                sys.stderr.write(f"host-lock: {name} hold exceeded --max-hold {max_hold}s; stopped the command\n")
-                terminate_process_group(proc, signal.SIGTERM, kill_grace)
-                return 124
             rc = proc.poll()
             if rc is not None:
                 # Stop leftover group members (such as a watchdog sleep) so they cannot keep hold_fd.
@@ -536,6 +532,10 @@ def cmd_run(args: list) -> int:
                 if rc < 0:
                     return 128 + (-rc)
                 return rc
+            if hold_deadline is not None and time.monotonic() >= hold_deadline:
+                sys.stderr.write(f"host-lock: {name} hold exceeded --max-hold {max_hold}s; stopped the command\n")
+                terminate_process_group(proc, signal.SIGTERM, kill_grace)
+                return 124
             time.sleep(0.05)
 
     finally:
@@ -602,6 +602,24 @@ def format_disk() -> str:
         return "unknown"
 
 
+def holder_gone(pid: int, started_epoch, now_epoch: int) -> bool:
+    """True when the holder pid is dead, or now names a process that started after the hold began."""
+    if not pid_alive(pid):
+        return True
+    if not isinstance(started_epoch, int):
+        return False
+    out = subprocess.run(["ps", "-o", "etime=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    try:
+        days, _, rest = out.rpartition("-")
+        nums = [int(x) for x in rest.split(":")]
+    except ValueError:
+        return False
+    while len(nums) < 3:
+        nums.insert(0, 0)
+    age = int(days or 0) * 86400 + nums[0] * 3600 + nums[1] * 60 + nums[2]
+    return now_epoch - age > started_epoch + 2
+
+
 def format_fd_holders(path: str, exclude: set) -> str:
     """PIDs (with commands) that have `path` open, excluding queued waiters; lsof is optional."""
     if not shutil.which("lsof"):
@@ -647,7 +665,7 @@ def print_lock_status(root_fd: int, lock_root: str, name: str) -> bool:
             h_epoch = info.get("started_epoch") if info else None
             h_cmd = info.get("cmd", "") if info else ""
             elapsed = f"{max(0, now_epoch - int(h_epoch))}s" if isinstance(h_epoch, int) else "?"
-            if isinstance(h_pid, int) and not pid_alive(h_pid):
+            if isinstance(h_pid, int) and holder_gone(h_pid, h_epoch, now_epoch):
                 # A descendant outside the stopped process group still holds the inherited hold fd.
                 print(
                     f"  state: ORPHANED (holder pid {h_pid} is dead; the lock is still held) | "

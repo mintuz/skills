@@ -14,21 +14,24 @@ watch keeps state.json next to the config: a finding wakes it again only after r
 
 Findings (one line each, code first):
   HEALED orphan-lock  killed an idle `sleep` that held the lock file after this session's holder died
-  HEALED stale-wait   killed an `until` wait loop of this session older than stale_wait_hours
+  HEALED stale-wait   killed a shell `until … ; do` loop of this session older than stale_wait_hours
   ORPHANLOCK          the recorded holder is dead but another process still holds the lock file
-                      (a non-sleep process, or any process when the holder's owner is not a unit's lock_owners)
+                      (a non-sleep process, or any process when the holder's owner matches no unit's lock_owners)
   LONGHOLD            the live holder has held the lock longer than hold_minutes
-  LOSTRUN <unit>      a hold log ended with exit 75 after the unit's last progress line, and nothing is queued
+  LOSTRUN <unit>      a hold log's last exit=N is 75, it is newer than the unit's last progress line,
+                      and the unit has no running or live queued job
   STALL <unit>        the unit's progress logs are older than stall_minutes and it has no lock job
   DISK / LOAD         free disk below disk_gib / 1-minute load above load_per_cpu x cpus
   CONFIG              a unit matches no progress log, or lsof is missing
 Reads host-lock's files directly: <lock>.holder.json, <lock>.hold.lock and <lock>.queue/.
 """
-import glob, json, os, re, shutil, signal, subprocess, sys, time
+import fcntl, fnmatch, glob, json, os, re, shutil, signal, subprocess, sys, time
 
 DEFAULTS = {"lock": "heavy", "stall_minutes": 60, "hold_minutes": 45, "stale_wait_hours": 6,
             "disk_gib": 20, "load_per_cpu": 8, "repeat_minutes": 45}
 SLEEP_RE = re.compile(r"^(\S*/)?sleep\s")
+SHELL_WAIT_RE = re.compile(r"^(\S*/)?(ba|z|da|k)?sh\s+-c\s.*\buntil\b.*;\s*do\b")
+EXIT_RE = re.compile(r"\bexit=(\d+)\b")
 
 
 def alive(pid):
@@ -50,13 +53,54 @@ def etime_seconds(e):
 
 
 def processes():
-    out = subprocess.run(["ps", "-A", "-o", "pid=,etime=,command="], capture_output=True, text=True).stdout
+    """{pid: (ppid, age in seconds, command)} for every process."""
+    out = subprocess.run(["ps", "-A", "-o", "pid=,ppid=,etime=,command="], capture_output=True, text=True).stdout
     rows = {}
     for line in out.splitlines():
-        parts = line.split(None, 2)
-        if len(parts) == 3:
-            rows[int(parts[0])] = (etime_seconds(parts[1]), parts[2])
+        parts = line.split(None, 3)
+        if len(parts) == 4:
+            rows[int(parts[0])] = (int(parts[1]), etime_seconds(parts[2]), parts[3])
     return rows
+
+
+def owns(owner, patterns):
+    """lock_owners entries match an owner exactly, or as a glob such as `claude/story-005-*`."""
+    return any(fnmatch.fnmatchcase(owner, p) for p in patterns)
+
+
+def holder_dead(holder, procs, now):
+    pid = holder.get("pid")
+    if not isinstance(pid, int):
+        return False
+    if not alive(pid):
+        return True
+    # A process that started after the hold began is a reused pid, not the holder.
+    age = procs.get(pid, (0, None, ""))[1]
+    return age is not None and now - age > holder.get("started_epoch", now) + 2
+
+
+def ticket_live(path):
+    """A waiter keeps a flock on its queue ticket; a ticket nobody locks is left over from a dead waiter."""
+    try:
+        fd = os.open(path, os.O_RDONLY)
+    except OSError:
+        return False
+    try:
+        fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        return False
+    except OSError:
+        return True
+    finally:
+        os.close(fd)
+
+
+def ancestors(procs):
+    pids, pid = set(), os.getpid()
+    while pid > 1 and pid not in pids:
+        pids.add(pid)
+        pid = procs.get(pid, (0,))[0]
+    return pids
 
 
 def read_json(path):
@@ -67,16 +111,24 @@ def read_json(path):
         return None
 
 
+def lock_root(cfg):
+    return cfg.get("lock_dir") or os.environ.get("AGENT_LOCK_DIR") or f"/tmp/agent-locks-{os.getuid()}"
+
+
+def read_holder(cfg):
+    return read_json(os.path.join(lock_root(cfg), f"{cfg['lock']}.holder.json")) or {}
+
+
 def lock_state(cfg):
-    root = cfg.get("lock_dir") or os.environ.get("AGENT_LOCK_DIR") or f"/tmp/agent-locks-{os.getuid()}"
-    name = cfg["lock"]
-    holder = read_json(os.path.join(root, f"{name}.holder.json")) or {}
+    root, name = lock_root(cfg), cfg["lock"]
+    holder = read_holder(cfg)
     hold_file = os.path.join(root, f"{name}.hold.lock")
     fd_pids = []
-    if os.path.exists(hold_file):
+    if os.path.exists(hold_file) and shutil.which("lsof"):
         out = subprocess.run(["lsof", "-t", hold_file], capture_output=True, text=True).stdout
         fd_pids = sorted({int(p) for p in out.split()})
-    queue = [read_json(p) or {} for p in sorted(glob.glob(os.path.join(root, f"{name}.queue", "*")))]
+    tickets = sorted(glob.glob(os.path.join(root, f"{name}.queue", "*")))
+    queue = [read_json(p) or {} for p in tickets if ticket_live(p)]
     # Queued waiters also open the hold file; only the holder's process tree counts as holding it.
     waiting = {q.get("pid") for q in queue}
     fd_pids = [p for p in fd_pids if p not in waiting]
@@ -104,23 +156,25 @@ def one_pass(cfg, here, kill=os.kill):
     held_min = int((now - holder.get("started_epoch", now)) // 60)
 
     # The recorded holder is dead but its lock file is still open: a leftover descendant keeps the lock.
-    # Repair only this session's holds: the lock is shared with other sessions.
-    own_prefixes = tuple(p for u in cfg.get("units", {}).values() for p in u.get("lock_owners", []))
-    own_hold = bool(own_prefixes) and hown.startswith(own_prefixes)
-    if fd_pids and isinstance(hpid, int) and not alive(hpid):
+    # Repair only this session's holds (the lock is shared with other sessions), and only when the
+    # holder record did not change during the scan, so a hand-over cannot pair it with a new hold.
+    own_patterns = [p for u in cfg.get("units", {}).values() for p in u.get("lock_owners", [])]
+    if fd_pids and holder_dead(holder, procs, now):
+        steady = read_holder(cfg) == holder
         for pid in fd_pids:
-            cmd = procs.get(pid, (0, ""))[1]
-            if own_hold and SLEEP_RE.match(cmd):
-                heal("HEALED orphan-lock", f"HEALED orphan-lock killed {pid} '{cmd}' that held {cfg['lock']} after holder {hpid} ({hown}) died", pid)
+            cmd = procs.get(pid, (0, 0, ""))[2]
+            if steady and owns(hown, own_patterns) and SLEEP_RE.match(cmd):
+                heal(f"HEALED orphan-lock {pid}", f"HEALED orphan-lock killed {pid} '{cmd}' that held {cfg['lock']} after holder {hpid} ({hown}) died", pid)
             else:
-                findings.append(("ORPHANLOCK", f"ORPHANLOCK holder {hpid} ({hown}) is dead, {held_min} min; pid {pid} '{cmd[:120]}' still holds the lock file"))
+                findings.append((f"ORPHANLOCK {hpid} {pid}", f"ORPHANLOCK holder {hpid} ({hown}) is dead, {held_min} min; pid {pid} '{cmd[:120]}' still holds the lock file"))
     elif fd_pids and held_min > cfg["hold_minutes"]:
-        findings.append(("LONGHOLD", f"LONGHOLD {hown} pid {hpid} has held {cfg['lock']} {held_min} min: measure its log growth before acting"))
+        findings.append((f"LONGHOLD {hpid}", f"LONGHOLD {hown} pid {hpid} has held {cfg['lock']} {held_min} min: measure its log growth before acting"))
 
-    marker = cfg.get("session_marker")
-    for pid, (age, cmd) in procs.items():
-        if marker and marker in cmd and re.search(r"\buntil\b", cmd) and "heartbeat.py" not in cmd \
-                and age > cfg["stale_wait_hours"] * 3600:
+    # A shell `until … ; do` loop of this session that has waited longer than any hold can wait.
+    marker, mine = cfg.get("session_marker"), ancestors(procs)
+    for pid, (_, age, cmd) in procs.items():
+        if marker and marker in cmd and SHELL_WAIT_RE.match(cmd) and "heartbeat.py" not in cmd \
+                and pid not in mine and age > cfg["stale_wait_hours"] * 3600:
             heal(f"HEALED stale-wait {pid}", f"HEALED stale-wait killed {pid} (running {age // 3600} h) {cmd[-120:]}", pid)
 
     disk = shutil.disk_usage(here).free / 2**30
@@ -139,7 +193,7 @@ def one_pass(cfg, here, kill=os.kill):
             continue
         newest = max(os.path.getmtime(p) for p in logs)
         age = int((now - newest) // 60)
-        has_job = any(o.startswith(tuple(u.get("lock_owners", []))) for o in owners if o)
+        has_job = any(owns(o, u.get("lock_owners", [])) for o in owners if o)
         status.append(f"{unit} log {age} min, lock job {'yes' if has_job else 'no'}")
         nudge = u.get("nudge", "?")
         if not has_job:
@@ -147,7 +201,10 @@ def one_pass(cfg, here, kill=os.kill):
                 if os.path.getmtime(p) > newest:
                     with open(p, errors="ignore") as f:
                         tail = f.read()[-2000:]
-                    if "exit=75" in tail or "busy after" in tail:
+                    # The hold's final exit record decides; without one, its last line must be the busy message.
+                    exits = EXIT_RE.findall(tail)
+                    last = tail.strip().splitlines()[-1] if tail.strip() else ""
+                    if exits[-1:] == ["75"] or (not exits and "busy after" in last):
                         findings.append((f"LOSTRUN {unit}", f"LOSTRUN {unit} {os.path.relpath(p, here)} ended with exit 75 after the last progress line ({age} min ago), nothing queued; nudge {nudge}"))
             if age > cfg["stall_minutes"]:
                 findings.append((f"STALL {unit}", f"STALL {unit} progress silent {age} min, no lock job; nudge {nudge}"))
@@ -195,10 +252,11 @@ def main(argv):
         if lines:
             print("\n".join(lines))
             return 1
-        if time.monotonic() + interval > deadline:
+        left = deadline - time.monotonic()
+        if left <= 0:
             print("QUIET")
             return 0
-        time.sleep(interval)
+        time.sleep(min(interval, left))
 
 
 if __name__ == "__main__":

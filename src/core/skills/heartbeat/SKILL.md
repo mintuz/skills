@@ -37,7 +37,7 @@ Put `heartbeat.json` in the session scratchpad. Glob paths are relative to the c
   "units": {
     "spec-005": {
       "logs": ["progress/lead-005.log", "progress/story-005-*.log"],
-      "lock_owners": ["claude/lead-005", "claude/story-005"],
+      "lock_owners": ["claude/lead-005", "claude/story-005-*"],
       "hold_logs": ["results/005/**/hold-*.log"],
       "nudge": "<agent id of the worker>, cc <agent id of its lead>"
     }
@@ -45,8 +45,9 @@ Put `heartbeat.json` in the session scratchpad. Glob paths are relative to the c
 }
 ```
 
-- `session_marker` identifies this session's processes. The script stops only `until` loops whose command contains it. Do not put the marker in an intentional long-running loop.
-- Set `stall_minutes` above the longest normal gap between progress lines, and `hold_minutes` near the hold cap.
+- `lock_owners` entries match a host-lock owner exactly, or as a glob such as `claude/story-005-*`. Make each pattern specific to this session: the script repairs an orphaned hold only when its owner matches.
+- `session_marker` identifies this session's processes. The script stops only shell `until … ; do` loops whose command contains it. Do not put the marker in an intentional long-running loop.
+- Set `stale_wait_hours` above the longest `--wait` plus the hold cap, `stall_minutes` above the longest normal gap between progress lines, and `hold_minutes` near the hold cap.
 - Record the config path in the shared ledger, so that a compacted or resumed coordinator can find it.
 
 Run `check` once. Resolve every `CONFIG` line before you go on.
@@ -78,7 +79,7 @@ Tell the owner that the heartbeat runs: list each finding below with its conditi
 | Finding | Condition | Action |
 |---|---|---|
 | `HEALED orphan-lock` | The recorded holder pid is dead, its owner matches a unit's `lock_owners`, and an idle `sleep` still holds the lock file. The script has killed the `sleep`. | Tell the coordinator in one line. Nudge nobody. |
-| `HEALED stale-wait` | An `until` loop whose command contains `session_marker` is older than `stale_wait_hours`. The script has killed it. | Same as above. |
+| `HEALED stale-wait` | A shell `until … ; do` loop whose command contains `session_marker` is older than `stale_wait_hours`. The script has killed it. | Same as above. |
 | `LOSTRUN <unit>` | A hold log ended with exit 75 after the unit's last progress line, and the unit has no running or queued lock job. | Nudge the worker: quote the hold log path, exit 75 and the last progress time. Tell it to requeue that hold through `host-lock.sh run` now, write a progress line and report to its parent. Nudge at most twice, then escalate to the coordinator. |
 | `STALL <unit>` | The unit's newest progress line is older than `stall_minutes`, and the unit has no running or queued lock job. | Read the last lines of the unit's progress log. Nudge the worker with that state and its next step. If the worker has ended its turn with work left, the coordinator resumes it from its own next steps. Nudge at most twice, then escalate to the coordinator. |
 | `LONGHOLD` | The live holder has held the lock longer than `hold_minutes`. | Measure the hold as in section 5. If the log grows, do nothing. If it has not grown for 15 minutes, escalate with the measurements. |
