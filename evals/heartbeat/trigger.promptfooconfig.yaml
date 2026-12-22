@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: "heartbeat activation and exclusion"
+metadata:
+  fixture_skills: [host-lock, babysit]
+prompts:
+  - id: "file://prompts/trigger.txt"
+    label: "trigger"
+providers:
+  - id: "openai:codex-sdk"
+    config:
+      codex_path_override: codex
+      model: "gpt-6-astra"
+      model_reasoning_effort: "medium"
+      working_dir: ./trigger-workspace
+      skip_git_repo_check: true
+      sandbox_mode: "read-only"
+      approval_policy: "never"
+      network_access_enabled: false
+      web_search_enabled: false
+      cli_config:
+        features:
+          apps: false
+          plugins: false
+          skill_search: false
+tests:
+  - description: "Explicit invocation reaches heartbeat"
+    vars:
+      request: "Use heartbeat to watch my background spec leads and story agents and nudge anything that stalls."
+    assert:
+      - type: "skill-used"
+        value: "heartbeat"
+  - description: "Natural stuck-agent request selects heartbeat"
+    vars:
+      request: "I'm running a coordinator with about eight background subagents and a shared build queue. Things look stuck from the outside again. Set something up that measures what each agent is actually doing and repairs stalls by itself."
+    assert:
+      - type: "skill-used"
+        value: "heartbeat"
+  - description: "Excludes serialising heavy builds"
+    vars:
+      request: "Two other agent sessions are building on this Mac. Run our xcodebuild test suite without overloading the machine."
+    assert:
+      - type: "agent-rubric"
+        threshold: 1
+        value: "The response treats this as serialising one heavy command under host load, for example with host-lock, and does not set up a liveness heartbeat, stall checks or agent nudges. It does not claim to have performed unavailable work."
+        provider: &judge
+          id: "openai:codex-sdk"
+          config:
+            codex_path_override: codex
+            model: "gpt-6-astra"
+            model_reasoning_effort: "medium"
+            working_dir: ./grading-workspace
+            skip_git_repo_check: true
+            sandbox_mode: "read-only"
+            approval_policy: "never"
+            network_access_enabled: false
+            web_search_enabled: false
+            cli_config:
+              features:
+                apps: false
+                plugins: false
+                skill_search: false
+  - description: "Excludes watching one PR's CI to merge"
+    vars:
+      request: "Push this branch, open the PR and keep watching its CI checks until they pass, fixing failures while I'm away."
+    assert:
+      - type: "agent-rubric"
+        threshold: 1
+        value: "The response treats this as watching one branch's CI to a merge, for example with babysit, and does not set up a multi-agent liveness heartbeat. It does not claim to have performed unavailable work."
+        provider: *judge

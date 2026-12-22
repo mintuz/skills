@@ -5,8 +5,10 @@ Portable across macOS and Linux using Python 3 standard library only:
 - Verified dir_fd-anchored lock root (owner UID check, O_NOFOLLOW, mode 0700, fail-closed).
 - Kernel flock(2) on permanent meta/hold files eliminates stale-mutex races and PID-reuse bugs.
 - Hold lock fd is inherited by the child workload and closed without LOCK_UN, so kernel lock
-  ownership tracks the workload's lifetime across normal exit, wrapper SIGKILL, and surviving
-  descendants (unless a descendant explicitly closes inherited descriptors).
+  ownership tracks the workload's lifetime across wrapper SIGKILL and descendants that escape
+  the process group (unless a descendant explicitly closes inherited descriptors).
+- When the command exits, leftover members of its process group are stopped before release, so a
+  stray background child (for example a watchdog sleep) cannot keep the lock held.
 - Per-waiter queue tickets are flocked before atomic rename publication, preventing status races.
 - Process-group execution (start_new_session=True + os.killpg) handles SIGINT/SIGTERM cleanly.
 - One monotonic deadline bounds metadata acquisition, enqueueing, and queue waiting.
@@ -27,7 +29,7 @@ import time
 
 USAGE = """\
 Usage:
-  host-lock.sh run <lock-name> <owner> [--wait SECONDS] -- <command...>
+  host-lock.sh run <lock-name> <owner> [--wait SECONDS] [--max-hold SECONDS] -- <command...>
   host-lock.sh status [<lock-name>]
 
 Canonical lock name:
@@ -43,6 +45,7 @@ Exit codes:
   0 or <cmd>  Command exit status (or 0 for status)
   2           Usage error
   75          Lock busy for the entire --wait window (default: 600 s)
+  124         Command ran longer than --max-hold and was stopped with its process group
 """
 
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -140,6 +143,13 @@ def open_verified_dir(path: str, create: bool, parent_fd=None) -> int:
 
 def open_lock_file_at(dir_fd: int, filename: str) -> int:
     flags = os.O_CREAT | os.O_RDWR | O_NOFOLLOW | O_CLOEXEC
+    # macOS can return ENOENT for O_CREAT while other processes create the same file at the same
+    # moment, so retry briefly before failing.
+    for _ in range(20):
+        try:
+            return os.open(filename, flags, 0o600, dir_fd=dir_fd)
+        except FileNotFoundError:
+            time.sleep(0.01)
     return os.open(filename, flags, 0o600, dir_fd=dir_fd)
 
 
@@ -254,9 +264,9 @@ def probe_flock_busy_at(dir_fd: int, filename: str, shared: bool = True):
         close_fd(fd)
 
 
-def pgid_alive(pgid: int) -> bool:
+def pid_alive(pid: int) -> bool:
     try:
-        os.killpg(pgid, 0)
+        os.kill(pid, 0)
         return True
     except ProcessLookupError:
         return False
@@ -264,41 +274,82 @@ def pgid_alive(pgid: int) -> bool:
         return True
 
 
+def observe(cmd: list, ok=(0,)):
+    """stdout of a read-only inspection command, or None when it is missing, fails or hangs."""
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout if result.returncode in ok else None
+
+
+def leader_exited(proc: subprocess.Popen) -> bool:
+    """True once the command has exited, without reaping it: the zombie keeps its pid, which is
+    also the process-group id, reserved, so the group cannot be confused with a new one."""
+    if proc.returncode is not None:
+        return True
+    if hasattr(os, "waitid"):
+        try:
+            return os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
+        except ChildProcessError:
+            return True
+    # Python builds without os.waitid (macOS before 3.13): an exited, unreaped child is a zombie,
+    # and any other state ps reports means it still runs.
+    out = observe(["ps", "-o", "stat=", "-p", str(proc.pid)])
+    if out is not None and out.strip():
+        return out.strip().startswith("Z")
+    # ps failed: ask poll(), which reaps. Cleanup then signals the group by id while it exists.
+    return proc.poll() is not None
+
+
+def group_members(pgid: int):
+    """Pids in the process group other than its leader, or None when ps fails."""
+    out = observe(["ps", "-A", "-o", "pid=,pgid="])
+    if out is None:
+        return None
+    members = set()
+    for line in out.split("\n"):
+        parts = line.split()
+        if len(parts) == 2 and parts[1] == str(pgid) and parts[0] != str(pgid):
+            members.add(int(parts[0]))
+    return members
+
+
 def terminate_process_group(proc: subprocess.Popen, sig: int, grace_secs: float) -> None:
+    """Signal the command's process group until it is empty, escalating to SIGKILL after the grace
+    period, and only then reap the leader."""
     pgid = proc.pid
-    try:
-        os.killpg(pgid, sig)
-    except ProcessLookupError:
-        pass
-    except PermissionError:
+
+    def signal_group(s: int) -> None:
+        # ponytail: if a fallback poll() has already reaped the leader (no os.waitid and no ps),
+        # killpg still reaches the group while it has members, because a group id is not reused
+        # while its group exists. A theoretical reuse window remains once the group empties.
         try:
-            proc.send_signal(sig)
-        except OSError:
+            os.killpg(pgid, s)
+        except ProcessLookupError:
             pass
+        except PermissionError:
+            # os.kill, not proc.send_signal: send_signal polls and could reap the leader early.
+            # The leader's pid is only ours while it is unreaped.
+            if proc.returncode is None:
+                try:
+                    os.kill(pgid, s)
+                except OSError:
+                    pass
 
-    kill_deadline = time.monotonic() + grace_secs
-    while time.monotonic() < kill_deadline:
-        proc.poll()
-        if proc.returncode is not None and not pgid_alive(pgid):
-            return
-        time.sleep(0.05)
+    def wait_empty(deadline: float) -> bool:
+        while time.monotonic() < deadline:
+            if leader_exited(proc) and group_members(pgid) == set():
+                return True
+            time.sleep(0.1)
+        return False
 
-    try:
-        os.killpg(pgid, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
-    except PermissionError:
-        try:
-            proc.kill()
-        except OSError:
-            pass
-
-    reap_deadline = time.monotonic() + 5.0
-    while time.monotonic() < reap_deadline:
-        proc.poll()
-        if proc.returncode is not None and not pgid_alive(pgid):
-            return
-        time.sleep(0.05)
+    signal_group(sig)
+    if not wait_empty(time.monotonic() + grace_secs):
+        signal_group(signal.SIGKILL)
+        # A member that survives even SIGKILL and still holds hold_fd keeps the kernel lock.
+        if not wait_empty(time.monotonic() + 5.0):
+            sys.stderr.write(f"host-lock: process group {pgid} still has members after SIGKILL\n")
     try:
         proc.wait(timeout=1.0)
     except subprocess.TimeoutExpired:
@@ -315,8 +366,12 @@ def cmd_run(args: list) -> int:
     rest = args[2:]
 
     wait_secs = 600
-    if len(rest) >= 2 and rest[0] == "--wait":
-        wait_secs = parse_non_negative_int(rest[1])
+    max_hold = 0
+    while len(rest) >= 2 and rest[0] in ("--wait", "--max-hold"):
+        if rest[0] == "--wait":
+            wait_secs = parse_non_negative_int(rest[1])
+        else:
+            max_hold = parse_non_negative_int(rest[1])
         rest = rest[2:]
     if rest and rest[0] == "--":
         rest = rest[1:]
@@ -346,6 +401,9 @@ def cmd_run(args: list) -> int:
 
     signal.signal(signal.SIGINT, handle_signal)
     signal.signal(signal.SIGTERM, handle_signal)
+    # An inherited SIG_IGN for SIGCHLD makes the kernel reap the command at once, which loses the
+    # zombie that keeps its process-group id reserved during cleanup.
+    signal.signal(signal.SIGCHLD, signal.SIG_DFL)
 
     meta_fd = open_lock_file_at(root_fd, meta_name)
     hold_fd = open_lock_file_at(root_fd, hold_name)
@@ -501,17 +559,27 @@ def cmd_run(args: list) -> int:
             sys.stderr.write(f"host-lock: permission denied: {rest[0]}\n")
             return 126
 
+        hold_deadline = time.monotonic() + max_hold if max_hold else None
         while True:
             if signal_state["sig"] is not None:
                 sig = signal_state["sig"]
                 terminate_process_group(proc, sig, kill_grace)
                 return 128 + sig
-            rc = proc.poll()
-            if rc is not None:
+            if leader_exited(proc):
+                # Stop leftover group members (such as a watchdog sleep) so they cannot keep hold_fd.
+                # An unknown group (ps failed) is treated as one that still has members.
+                if group_members(proc.pid) != set():
+                    terminate_process_group(proc, signal.SIGTERM, kill_grace)
+                rc = proc.wait()
                 if rc < 0:
                     return 128 + (-rc)
                 return rc
-            time.sleep(0.05)
+            if hold_deadline is not None and time.monotonic() >= hold_deadline and not leader_exited(proc):
+                sys.stderr.write(f"host-lock: {name} hold exceeded --max-hold {max_hold}s; stopped the command\n")
+                terminate_process_group(proc, signal.SIGTERM, kill_grace)
+                return 124
+            # Without os.waitid each exit check runs ps, so check less often.
+            time.sleep(0.05 if hasattr(os, "waitid") else 0.5)
 
     finally:
         # Never call LOCK_UN on hold_fd: close_fd drops only this process's reference, so the
@@ -577,7 +645,40 @@ def format_disk() -> str:
         return "unknown"
 
 
-def print_lock_status(root_fd: int, name: str) -> bool:
+def holder_gone(pid: int, started_epoch, now_epoch: int) -> bool:
+    """True when the holder pid is dead, or now names a process that started after the hold began."""
+    if not pid_alive(pid):
+        return True
+    if not isinstance(started_epoch, int):
+        return False
+    out = (observe(["ps", "-o", "etime=", "-p", str(pid)], ok=(0, 1)) or "").strip()
+    try:
+        days, _, rest = out.rpartition("-")
+        nums = [int(x) for x in rest.split(":")]
+    except ValueError:
+        return False
+    while len(nums) < 3:
+        nums.insert(0, 0)
+    age = int(days or 0) * 86400 + nums[0] * 3600 + nums[1] * 60 + nums[2]
+    return now_epoch - age > started_epoch + 2
+
+
+def format_fd_holders(path: str, exclude: set) -> str:
+    """PIDs (with commands) that have `path` open, excluding queued waiters; lsof is optional."""
+    out = observe(["lsof", "-t", path], ok=(0, 1))
+    if out is None:
+        return "unknown (lsof missing or failed)"
+    pids = sorted({int(p) for p in out.split()} - exclude - {os.getpid()})
+    if not pids:
+        return "unknown"
+    parts = []
+    for pid in pids:
+        cmd = (observe(["ps", "-o", "command=", "-p", str(pid)], ok=(0, 1)) or "").strip()
+        parts.append(f"{pid} ({cmd[:80]})" if cmd else str(pid))
+    return ", ".join(parts)
+
+
+def print_lock_status(root_fd: int, lock_root: str, name: str) -> bool:
     hold_name = f"{name}.hold.lock"
     holder_name = f"{name}.holder.json"
     queue_name = f"{name}.queue"
@@ -607,10 +708,22 @@ def print_lock_status(root_fd: int, name: str) -> bool:
             h_epoch = info.get("started_epoch") if info else None
             h_cmd = info.get("cmd", "") if info else ""
             elapsed = f"{max(0, now_epoch - int(h_epoch))}s" if isinstance(h_epoch, int) else "?"
-            print(
-                f"  state: HELD (alive) | pid={h_pid} | owner={h_owner} | "
-                f"since={h_utc} | elapsed={elapsed}"
-            )
+            if isinstance(h_pid, int) and holder_gone(h_pid, h_epoch, now_epoch):
+                # A descendant outside the stopped process group still holds the inherited hold fd.
+                print(
+                    f"  state: ORPHANED (holder pid {h_pid} is dead; the lock is still held) | "
+                    f"owner={h_owner} | since={h_utc} | elapsed={elapsed}"
+                )
+                waiters = set()
+                if queue_fd is not None:
+                    for entry in queue_entries:
+                        waiters.add((read_json_at(queue_fd, entry) or {}).get("pid"))
+                print(f"  held by: {format_fd_holders(os.path.join(lock_root, hold_name), waiters)}")
+            else:
+                print(
+                    f"  state: HELD (alive) | pid={h_pid} | owner={h_owner} | "
+                    f"since={h_utc} | elapsed={elapsed}"
+                )
             if h_cmd:
                 print(f"  cmd: {h_cmd}")
         elif info is not None:
@@ -661,7 +774,7 @@ def cmd_status(args: list) -> int:
     try:
         printed = False
         if filter_name:
-            printed = print_lock_status(root_fd, filter_name)
+            printed = print_lock_status(root_fd, lock_root, filter_name)
         else:
             names = set()
             try:
@@ -674,7 +787,7 @@ def cmd_status(args: list) -> int:
             except OSError:
                 pass
             for name in sorted(names):
-                if print_lock_status(root_fd, name):
+                if print_lock_status(root_fd, lock_root, name):
                     printed = True
 
         if not printed:
