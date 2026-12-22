@@ -267,51 +267,53 @@ def pid_alive(pid: int) -> bool:
         return True
 
 
-def pgid_alive(pgid: int) -> bool:
+def leader_exited(proc: subprocess.Popen) -> bool:
+    """True once the command has exited. Does not reap it: the zombie keeps its pid, which is
+    also the process-group id, reserved, so the group cannot be confused with a new one."""
     try:
-        os.killpg(pgid, 0)
+        return os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
+    except ChildProcessError:
         return True
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
+
+
+def group_members(pgid: int) -> set:
+    """Pids in the process group other than its leader."""
+    out = subprocess.run(["ps", "-A", "-o", "pid=,pgid="], capture_output=True, text=True).stdout
+    members = set()
+    for line in out.split("\n"):
+        parts = line.split()
+        if len(parts) == 2 and parts[1] == str(pgid) and parts[0] != str(pgid):
+            members.add(int(parts[0]))
+    return members
 
 
 def terminate_process_group(proc: subprocess.Popen, sig: int, grace_secs: float) -> None:
+    """Signal the command's process group until it is empty, escalating to SIGKILL after the grace
+    period, and only then reap the leader."""
     pgid = proc.pid
-    try:
-        os.killpg(pgid, sig)
-    except ProcessLookupError:
-        pass
-    except PermissionError:
+
+    def signal_group(s: int) -> None:
         try:
-            proc.send_signal(sig)
-        except OSError:
+            os.killpg(pgid, s)
+        except ProcessLookupError:
             pass
+        except PermissionError:
+            try:
+                proc.send_signal(s)
+            except OSError:
+                pass
 
-    kill_deadline = time.monotonic() + grace_secs
-    while time.monotonic() < kill_deadline:
-        proc.poll()
-        if proc.returncode is not None and not pgid_alive(pgid):
-            return
-        time.sleep(0.05)
+    def wait_empty(deadline: float) -> bool:
+        while time.monotonic() < deadline:
+            if leader_exited(proc) and not group_members(pgid):
+                return True
+            time.sleep(0.1)
+        return False
 
-    try:
-        os.killpg(pgid, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
-    except PermissionError:
-        try:
-            proc.kill()
-        except OSError:
-            pass
-
-    reap_deadline = time.monotonic() + 5.0
-    while time.monotonic() < reap_deadline:
-        proc.poll()
-        if proc.returncode is not None and not pgid_alive(pgid):
-            return
-        time.sleep(0.05)
+    signal_group(sig)
+    if not wait_empty(time.monotonic() + grace_secs):
+        signal_group(signal.SIGKILL)
+        wait_empty(time.monotonic() + 5.0)
     try:
         proc.wait(timeout=1.0)
     except subprocess.TimeoutExpired:
@@ -524,11 +526,11 @@ def cmd_run(args: list) -> int:
                 sig = signal_state["sig"]
                 terminate_process_group(proc, sig, kill_grace)
                 return 128 + sig
-            rc = proc.poll()
-            if rc is not None:
+            if leader_exited(proc):
                 # Stop leftover group members (such as a watchdog sleep) so they cannot keep hold_fd.
-                if pgid_alive(proc.pid):
+                if group_members(proc.pid):
                     terminate_process_group(proc, signal.SIGTERM, kill_grace)
+                rc = proc.wait()
                 if rc < 0:
                     return 128 + (-rc)
                 return rc

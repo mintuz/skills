@@ -1,11 +1,11 @@
 ---
 name: heartbeat
-description: "WHEN a coordinator runs background agents or long lock-queued jobs in one session and must detect and repair stalled agents, lost lock runs, orphaned lock holders or stale wait loops, or the owner asks whether anything is stuck; NOT for one foreground task, watching one PR's CI (babysit), serialising heavy commands (host-lock) or usage-limit headroom (graph-engineering); runs a deterministic check on an interval, repairs narrow safe faults itself, nudges stalled agents with measured evidence and escalates the rest."
+description: "WHEN a coordinator runs background agents or long lock-queued jobs in one session and must detect and repair stalled agents, lost lock runs, orphaned lock holders or stale wait loops, or the owner asks whether anything is stuck; NOT for one foreground task, watching one PR's CI (babysit), serialising heavy commands (host-lock) or usage-limit headroom (graph-engineering); runs a read-only deterministic check on an interval, nudges stalled agents with measured evidence, and has the coordinator repair only this session's processes after it confirms ownership."
 ---
 
 # Heartbeat
 
-Keep a multi-agent session moving without the owner having to ask "is anything stuck?". A script does the mechanical checks at no token cost. An agent acts only on what the script reports.
+Keep a multi-agent session moving without the owner having to ask "is anything stuck?". A script does the mechanical checks at no token cost. An agent acts only on what the script reports. The script never signals a process: a heuristic cannot prove that a process belongs to this session and has finished its work. Remove known faults at their source instead: host-lock stops the leftovers of a finished command, and the worker contract below makes every wait end with its job.
 
 **Prerequisite:** when workers queue heavy jobs, they use `core:host-lock`. The script reads host-lock's lock files directly. This skill watches liveness. `graph-engineering`'s heartbeat brief watches usage headroom. A run can use both.
 
@@ -45,8 +45,8 @@ Put `heartbeat.json` in the session scratchpad. Glob paths are relative to the c
 }
 ```
 
-- `lock_owners` entries match a host-lock owner exactly, or as a glob such as `claude/story-005-*`. Make each pattern specific to this session: the script repairs an orphaned hold only when its owner matches.
-- `session_marker` identifies this session's processes. The script stops only shell `until … ; do` loops whose command contains it. Do not put the marker in an intentional long-running loop.
+- `lock_owners` entries match a host-lock owner exactly, or as a glob such as `claude/story-005-*`. Make each pattern specific to this session. An `ORPHANLOCK` line says whether the orphaned hold's owner matches.
+- `session_marker` identifies this session's processes. The script reports only shell `until … ; do` loops whose command contains it.
 - Set `stale_wait_hours` above the longest `--wait` plus the hold cap, `stall_minutes` above the longest normal gap between progress lines, and `hold_minutes` near the hold cap.
 - Record the config path in the shared ledger, so that a compacted or resumed coordinator can find it.
 
@@ -74,16 +74,15 @@ Tell the owner that the heartbeat runs: list each finding below with its conditi
 
 ## 4. Act on each finding
 
-`watch` runs a pass every 600 seconds and returns only when a pass has a finding. With `--max-minutes 0` it never returns `QUIET`, so the agent spends no tokens while nothing is wrong. The script repairs only the two `HEALED` faults. Both stop only an idle process of this session, identified by a configured `lock_owners` prefix or by `session_marker`. `watch` reports a finding again only after `repeat_minutes`. Each line ends with `[report N]`.
+`watch` runs a pass every 600 seconds and returns only when a pass has a finding. With `--max-minutes 0` it never returns `QUIET`, so the agent spends no tokens while nothing is wrong. `watch` reports a finding again only after `repeat_minutes`. Each line ends with `[report N]`.
 
 | Finding | Condition | Action |
 |---|---|---|
-| `HEALED orphan-lock` | The recorded holder pid is dead, its owner matches a unit's `lock_owners`, and an idle `sleep` still holds the lock file. The script has killed the `sleep`. | Tell the coordinator in one line. Nudge nobody. |
-| `HEALED stale-wait` | A shell `until … ; do` loop whose command contains `session_marker` is older than `stale_wait_hours`. The script has killed it. | Same as above. |
 | `LOSTRUN <unit>` | A hold log ended with exit 75 after the unit's last progress line, and the unit has no running or queued lock job. | Nudge the worker: quote the hold log path, exit 75 and the last progress time. Tell it to requeue that hold through `host-lock.sh run` now, write a progress line and report to its parent. Nudge at most twice, then escalate to the coordinator. |
 | `STALL <unit>` | The unit's newest progress line is older than `stall_minutes`, and the unit has no running or queued lock job. | Read the last lines of the unit's progress log. Nudge the worker with that state and its next step. If the worker has ended its turn with work left, the coordinator resumes it from its own next steps. Nudge at most twice, then escalate to the coordinator. |
 | `LONGHOLD` | The live holder has held the lock longer than `hold_minutes`. | Measure the hold as in section 5. If the log grows, do nothing. If it has not grown for 15 minutes, escalate with the measurements. |
-| `ORPHANLOCK` | The recorded holder is dead, and another process still holds the lock file: a process that is not `sleep`, or any process of a hold that another session owns. | Escalate at once with the pid, its command and the `lsof` output for the hold file. |
+| `ORPHANLOCK` | The recorded holder is dead (or its pid now names a newer process), and another process still holds the lock file. The line says whether the hold is this session's. | Escalate to the coordinator at once with the pid, its command and the `lsof` output for the hold file. |
+| `STALEWAIT` | A shell `until … ; do` loop whose command contains `session_marker` is older than `stale_wait_hours`. | Escalate to the coordinator with the pid, its age and its command. |
 | `DISK`, `LOAD` | Free disk is below `disk_gib`, or the 1-minute load is above `load_per_cpu` × cpus. | Escalate with the figure. |
 
 Nudge a worker at most twice for the same finding. When the finding comes back as `[report 3]`, do not nudge again: escalate to the coordinator with both earlier nudges. Every nudge and escalation quotes measured evidence and states one next action. Escalate any question that needs a decision to the coordinator.
@@ -104,14 +103,14 @@ A growing log means active work, even when the hold is long. If the measurements
 On an escalation, or when the owner asks whether anything is stuck, the coordinator measures as in section 5. Then it repairs only what this session owns, and reports each repair to the owner with its evidence:
 
 - **Possible hang** (build alive, no log growth for 15 minutes): report it to the owner with the measurements. Do not stop a hold on a guess. Stop it only when the owner agrees and this session owns it: send `SIGTERM` to the `host-lock.sh` wrapper pid, which stops the process group. Then tell the owner of the hold to requeue it. Never stop another session's holder.
-- **Orphaned lock holder** (recorded holder dead, lock file still held): confirm with `ps` and the hold script that the process came from this session's finished hold, then stop only that pid. `check` does this by itself for an idle `sleep`. Confirm that the lock passed to the next queued job. Never delete lock files or the lock root. Then fix the script that started the process, for example a watchdog subshell.
-- **Stale wait loops:** run `check`, which stops this session's `until` loops past `stale_wait_hours`. Never stop the heartbeat's own loop: any loop that runs `heartbeat.py`. Do not kill a loop of another session or project. Report it to the owner instead.
+- **Orphaned lock holder** (`ORPHANLOCK`, or `ORPHANED` in `host-lock.sh status`): confirm with `ps` and the hold script that the process came from this session's finished hold and does no remaining work, then stop only that pid. Confirm that the lock passed to the next queued job. Never delete lock files or the lock root. Then send the evidence to the agent that owns the hold script, and tell it to remove the cause, for example to replace a watchdog subshell with `--max-hold`.
+- **Stale wait loops** (`STALEWAIT`): confirm that the loop belongs to this session and that the job it waits for is gone (`kill -0 <job pid>` fails, or its log is complete), then stop only that pid. Tell the agent that started it to end its waits with its job, as section 1 says. Never stop the heartbeat's own loop. Do not kill a loop of another session or project. Report it to the owner instead.
 - **Stopped or interim agent** with work left: resume it from its own next steps. Do not re-dispatch work that is already running.
 - **Low disk:** remove worktrees and build folders of merged work only after `git status --porcelain` is empty there. Do not delete shared `DerivedData` or caches while builds run.
-- **Recurring fault:** fix its cause in the briefs or scripts. If the heartbeat is not running, start it as in section 3. If its script does not cover the fault, add a narrow check and repair to it, so that it repairs itself next time.
+- **Recurring fault:** remove its cause at the source, in the briefs, the hold scripts or host-lock, so that it cannot recur. If the heartbeat is not running, start it as in section 3. If its script does not detect the fault, add a narrow read-only check to it, so that it is reported next time.
 
 End each repair with a report to the owner: the measurements, what you changed, and what remains open.
 
 Keep `units` current: add a unit when an agent starts and remove it when the work merges.
 
-**Done:** every running worker belongs to a configured unit, `check` reports no `CONFIG` line, the heartbeat agent is looping on `watch`, `status.log` gains a line on every pass, and each repair, nudge and escalation appears in `heal.log` or `heartbeat.log` with its evidence.
+**Done:** every running worker belongs to a configured unit, `check` reports no `CONFIG` line, the heartbeat agent is looping on `watch`, `status.log` gains a line on every pass, and each repair, nudge and escalation appears in `heartbeat.log` or the shared ledger with its evidence.

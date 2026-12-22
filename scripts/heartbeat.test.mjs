@@ -68,27 +68,10 @@ test('reports a lost run, a stalled unit and a unit with no progress log', () =>
   assert.match(r.out, /^CONFIG b matches no progress log$/m);
 });
 
-test('heals an orphaned sleep that holds the lock after its holder died', async () => {
-  const s = session({ units: { story: { logs: ['progress/*.log'], lock_owners: ['claude/story'] } } });
-  write(resolve(s.dir, 'progress/story.log'), 'x\n');
-  const env = { ...process.env, AGENT_LOCK_DIR: s.lockDir };
-  // The incident: a watchdog sleep inherits the lock descriptor and outlives the hold.
-  const orphan = leave(s, env, 'claude/story', ['sleep', '60']);
-  assert.ok(alive(orphan));
-  assert.match(execFileSync('bash', [hostLock, 'status', 'heavy'], { env, encoding: 'utf8' }), /ORPHANED/);
-
-  const r = run('check', s.config);
-  assert.equal(r.code, 1);
-  assert.match(r.out, new RegExp(`^HEALED orphan-lock killed ${orphan} 'sleep 60' that held heavy after holder \\d+ \\(claude/story\\) died$`, 'm'));
-  await sleep(300);
-  assert.ok(!alive(orphan));
-  assert.doesNotMatch(execFileSync('bash', [hostLock, 'status', 'heavy'], { env, encoding: 'utf8' }), /HELD|ORPHANED/);
-  assert.match(readFileSync(resolve(s.dir, 'heal.log'), 'utf8'), /HEALED orphan-lock/);
-});
-
-for (const [name, owner, argv, shown] of [
-  ['a non-sleep process of this session', 'claude/story', ['perl', '-e', 'sleep 60'], 'perl -e sleep 60'],
-  ["another session's idle sleep", 'codex/other', ['sleep', '61'], 'sleep 61'],
+for (const [name, owner, argv, shown, whose] of [
+  ['an idle sleep of this session', 'claude/story', ['sleep', '60'], 'sleep 60', "this session's hold"],
+  ['a non-sleep process of this session', 'claude/story', ['perl', '-e', 'sleep 60'], 'perl -e sleep 60', "this session's hold"],
+  ["another session's idle sleep", 'codex/other', ['sleep', '61'], 'sleep 61', "another session's hold"],
 ]) {
   test(`reports, but does not kill, ${name} that outlives its holder`, () => {
     const s = session({ units: { story: { logs: ['progress/*.log'], lock_owners: ['claude/story'] } } });
@@ -96,7 +79,8 @@ for (const [name, owner, argv, shown] of [
     const child = leave(s, { ...process.env, AGENT_LOCK_DIR: s.lockDir }, owner, argv);
     try {
       const r = run('check', s.config);
-      assert.match(r.out, new RegExp(`^ORPHANLOCK holder \\d+ \\(${owner}\\) is dead, 0 min; pid ${child} '${shown}' still holds the lock file$`, 'm'));
+      assert.match(r.out, new RegExp(`^ORPHANLOCK holder \\d+ \\(${owner}, ${whose}\\) is dead, 0 min; pid ${child} '${shown}' still holds the lock file$`, 'm'));
+      assert.match(execFileSync('bash', [hostLock, 'status', 'heavy'], { env: { ...process.env, AGENT_LOCK_DIR: s.lockDir }, encoding: 'utf8' }), new RegExp(`state: ORPHANED[\\s\\S]*held by: ${child} `));
       assert.ok(alive(child));
     } finally {
       process.kill(child);
@@ -104,7 +88,7 @@ for (const [name, owner, argv, shown] of [
   });
 }
 
-test('stops only stale until-loops that carry the session marker', async () => {
+test('reports only stale until-loops that carry the session marker, and kills none', async () => {
   const marker = `/tmp/hb-marker-${process.pid}`;
   const s = session({ session_marker: marker, stale_wait_hours: 0 });
   const loop = (tag) => spawn('bash', ['-c', `until false; do sleep 1; done # ${tag}`], { stdio: 'ignore' });
@@ -115,10 +99,8 @@ test('stops only stale until-loops that carry the session marker', async () => {
   try {
     await sleep(1500);
     const r = run('check', s.config);
-    assert.match(r.out, new RegExp(`^HEALED stale-wait killed ${mine.pid} `, 'm'));
-    await sleep(300);
-    assert.ok(!alive(mine.pid));
-    for (const p of [other, monitor, self]) assert.ok(alive(p.pid), `pid ${p.pid} must survive`);
+    assert.deepEqual(r.out.match(/^STALEWAIT pid \d+/gm), [`STALEWAIT pid ${mine.pid}`]);
+    for (const p of [mine, other, monitor, self]) assert.ok(alive(p.pid), `pid ${p.pid} must survive`);
   } finally {
     for (const p of [mine, other, monitor, self]) if (alive(p.pid)) process.kill(p.pid);
   }
@@ -139,10 +121,11 @@ test('watch wakes once per finding, then stays quiet until the repeat interval',
   assert.ok(existsSync(resolve(s.dir, 'status.log')));
 });
 
-test('reports CONFIG and skips lock checks when lsof is missing', () => {
+test('without lsof, reports CONFIG and does not call the holder\'s unit idle', () => {
   const s = session({ units: { a: { logs: ['progress/a.log'], lock_owners: ['claude/a'] } } });
-  write(resolve(s.dir, 'progress/a.log'), 'x\n');
+  write(resolve(s.dir, 'progress/a.log'), 'x\n', 120);
   writeFileSync(resolve(s.lockDir, 'heavy.hold.lock'), '');
+  writeFileSync(resolve(s.lockDir, 'heavy.holder.json'), JSON.stringify({ pid: process.pid, owner: 'claude/a', started_epoch: Math.floor(Date.now() / 1000) }));
   const bin = resolve(s.dir, 'bin');
   mkdirSync(bin);
   symlinkSync(execFileSync('/bin/sh', ['-c', 'command -v ps'], { encoding: 'utf8' }).trim(), resolve(bin, 'ps'));
@@ -151,6 +134,7 @@ test('reports CONFIG and skips lock checks when lsof is missing', () => {
   const r = spawnSync(python, ['-I', heartbeat, 'check', s.config], { encoding: 'utf8', env: { PATH: bin } });
   assert.equal(r.status, 1, r.stderr);
   assert.match(r.stdout, /^CONFIG lsof not found: lock checks skipped$/m);
+  assert.doesNotMatch(r.stdout, /STALL|LOSTRUN/);
 });
 
 test('a queue ticket nobody locks does not count as a queued job', () => {
@@ -177,7 +161,7 @@ test('stale-wait spares a non-shell program whose arguments contain until', asyn
   const worker = spawn('python3', ['-I', '-c', 'import time; time.sleep(30)', `${marker}/until-ready.json`], { stdio: 'ignore' });
   try {
     await sleep(1200);
-    assert.doesNotMatch(run('check', s.config).out, /HEALED stale-wait/);
+    assert.doesNotMatch(run('check', s.config).out, /STALEWAIT/);
     assert.ok(alive(worker.pid));
   } finally {
     worker.kill();
