@@ -284,6 +284,33 @@ test('stops background descendants when the command exits, before a queued job s
   assert.equal(next.stdout, 'clean', 'the next job started while the old background child still ran');
 });
 
+test('still stops background descendants when ps fails', async (t) => {
+  const lockDir = makeLockDir();
+  const childPidFile = resolve(lockDir, 'bg.pid');
+  const bin = resolve(lockDir, 'bin');
+  mkdirSync(bin);
+  writeFileSync(resolve(bin, 'ps'), '#!/bin/sh\nexit 1\n');
+  chmodSync(resolve(bin, 'ps'), 0o755);
+  t.after(() => {
+    if (existsSync(childPidFile)) {
+      const pid = Number(readFileSync(childPidFile, 'utf8').trim());
+      if (pid > 0) {
+        try { process.kill(pid, 'SIGKILL'); } catch {}
+      }
+    }
+    rmSync(lockDir, { recursive: true, force: true });
+  });
+
+  // An unknown process group must be cleaned up as if it still had members.
+  const res = await waitForExit(spawn('/bin/bash', [script, 'run', 'heavy', 'no-ps', '--', '/bin/sh', '-c', 'sleep 30 >/dev/null 2>&1 & echo $! > "$1"', '--', childPidFile], {
+    env: { ...lockEnv(lockDir), AGENT_LOCK_KILL_GRACE: '0.3', PATH: `${bin}:${process.env.PATH}` },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }));
+  assert.equal(res.code, 0, res.stderr);
+  const bgPid = Number(readFileSync(childPidFile, 'utf8').trim());
+  assert.throws(() => process.kill(bgPid, 0), 'background descendant survived when ps failed');
+});
+
 test('retains lock on SIGTERM if an escaped-session descendant survives', async (t) => {
   const lockDir = makeLockDir();
   const childPidFile = resolve(lockDir, 'escaped.pid');

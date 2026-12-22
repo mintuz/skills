@@ -268,17 +268,30 @@ def pid_alive(pid: int) -> bool:
 
 
 def leader_exited(proc: subprocess.Popen) -> bool:
-    """True once the command has exited. Does not reap it: the zombie keeps its pid, which is
-    also the process-group id, reserved, so the group cannot be confused with a new one."""
+    """True once the command has exited. Where os.waitid exists, this does not reap it: the zombie
+    keeps its pid, which is also the process-group id, reserved, so the group cannot be confused
+    with a new one."""
+    # ponytail: Python builds without os.waitid (macOS before 3.13) reap here, leaving a
+    # theoretical pgid-reuse window during cleanup.
+    if not hasattr(os, "waitid"):
+        return proc.poll() is not None
+    if proc.returncode is not None:
+        return True
     try:
         return os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
     except ChildProcessError:
         return True
 
 
-def group_members(pgid: int) -> set:
-    """Pids in the process group other than its leader."""
-    out = subprocess.run(["ps", "-A", "-o", "pid=,pgid="], capture_output=True, text=True).stdout
+def group_members(pgid: int):
+    """Pids in the process group other than its leader, or None when ps fails."""
+    try:
+        result = subprocess.run(["ps", "-A", "-o", "pid=,pgid="], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+    out = result.stdout
     members = set()
     for line in out.split("\n"):
         parts = line.split()
@@ -298,14 +311,15 @@ def terminate_process_group(proc: subprocess.Popen, sig: int, grace_secs: float)
         except ProcessLookupError:
             pass
         except PermissionError:
+            # os.kill, not proc.send_signal: send_signal polls and could reap the leader early.
             try:
-                proc.send_signal(s)
+                os.kill(pgid, s)
             except OSError:
                 pass
 
     def wait_empty(deadline: float) -> bool:
         while time.monotonic() < deadline:
-            if leader_exited(proc) and not group_members(pgid):
+            if leader_exited(proc) and group_members(pgid) == set():
                 return True
             time.sleep(0.1)
         return False
@@ -313,6 +327,7 @@ def terminate_process_group(proc: subprocess.Popen, sig: int, grace_secs: float)
     signal_group(sig)
     if not wait_empty(time.monotonic() + grace_secs):
         signal_group(signal.SIGKILL)
+        # A member that survives even SIGKILL keeps hold_fd, so the kernel still keeps the lock.
         wait_empty(time.monotonic() + 5.0)
     try:
         proc.wait(timeout=1.0)
@@ -528,7 +543,8 @@ def cmd_run(args: list) -> int:
                 return 128 + sig
             if leader_exited(proc):
                 # Stop leftover group members (such as a watchdog sleep) so they cannot keep hold_fd.
-                if group_members(proc.pid):
+                # An unknown group (ps failed) is treated as one that still has members.
+                if group_members(proc.pid) != set():
                     terminate_process_group(proc, signal.SIGTERM, kill_grace)
                 rc = proc.wait()
                 if rc < 0:
