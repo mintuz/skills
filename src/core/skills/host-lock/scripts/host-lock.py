@@ -298,8 +298,7 @@ def leader_exited(proc: subprocess.Popen) -> bool:
     out = observe(["ps", "-o", "stat=", "-p", str(proc.pid)])
     if out is not None and out.strip():
         return out.strip().startswith("Z")
-    # ps failed. Ask poll(), which reaps; after that the group is never signalled again, so
-    # leftovers keep the lock until they end, as host-lock did before group cleanup.
+    # ps failed: ask poll(), which reaps. Cleanup then signals the group by id while it exists.
     return proc.poll() is not None
 
 
@@ -322,19 +321,21 @@ def terminate_process_group(proc: subprocess.Popen, sig: int, grace_secs: float)
     pgid = proc.pid
 
     def signal_group(s: int) -> None:
-        # Once the leader is reaped its pid, and so the group id, can be reused: never signal then.
-        if proc.returncode is not None:
-            return
+        # ponytail: if a fallback poll() has already reaped the leader (no os.waitid and no ps),
+        # killpg still reaches the group while it has members, because a group id is not reused
+        # while its group exists. A theoretical reuse window remains once the group empties.
         try:
             os.killpg(pgid, s)
         except ProcessLookupError:
             pass
         except PermissionError:
             # os.kill, not proc.send_signal: send_signal polls and could reap the leader early.
-            try:
-                os.kill(pgid, s)
-            except OSError:
-                pass
+            # The leader's pid is only ours while it is unreaped.
+            if proc.returncode is None:
+                try:
+                    os.kill(pgid, s)
+                except OSError:
+                    pass
 
     def wait_empty(deadline: float) -> bool:
         while time.monotonic() < deadline:

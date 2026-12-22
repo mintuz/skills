@@ -284,11 +284,7 @@ test('stops background descendants when the command exits, before a queued job s
   assert.equal(next.stdout, 'clean', 'the next job started while the old background child still ran');
 });
 
-// Without os.waitid, host-lock needs ps to keep the exited command unreaped; when ps fails too, it
-// skips group cleanup rather than signal a process-group id that may have been reused.
-const hasWaitid = execFileSync('python3', ['-I', '-c', 'import os; print(hasattr(os, "waitid"))'], { encoding: 'utf8' }).trim() === 'True';
-
-test('still stops background descendants when ps fails', { skip: !hasWaitid && 'this Python has no os.waitid' }, async (t) => {
+test('still stops background descendants when ps fails', async (t) => {
   const lockDir = makeLockDir();
   const childPidFile = resolve(lockDir, 'bg.pid');
   const bin = resolve(lockDir, 'bin');
@@ -334,6 +330,32 @@ test('status still reports a live holder when ps and lsof fail', async (t) => {
     encoding: 'utf8',
   });
   assert.match(out, /state: HELD \(alive\) \| pid=\d+ \| owner=live-holder/);
+});
+
+test('--max-hold escalates to SIGKILL for a descendant that ignores SIGTERM, even when ps fails', async (t) => {
+  const lockDir = makeLockDir();
+  const childPidFile = resolve(lockDir, 'stubborn.pid');
+  const bin = resolve(lockDir, 'bin');
+  mkdirSync(bin);
+  writeFileSync(resolve(bin, 'ps'), '#!/bin/sh\nexit 1\n');
+  chmodSync(resolve(bin, 'ps'), 0o755);
+  t.after(() => {
+    if (existsSync(childPidFile)) {
+      const pid = Number(readFileSync(childPidFile, 'utf8').trim());
+      if (pid > 0) {
+        try { process.kill(pid, 'SIGKILL'); } catch {}
+      }
+    }
+    rmSync(lockDir, { recursive: true, force: true });
+  });
+
+  const res = await waitForExit(spawn('/bin/bash', [script, 'run', 'heavy', 'stubborn', '--max-hold', '1', '--', '/bin/sh', '-c', '(trap "" TERM; exec sleep 30) >/dev/null 2>&1 & echo $! > "$1"; wait', '--', childPidFile], {
+    env: { ...lockEnv(lockDir), AGENT_LOCK_KILL_GRACE: '0.3', PATH: `${bin}:${process.env.PATH}` },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }));
+  assert.equal(res.code, 124, res.stderr);
+  const childPid = Number(readFileSync(childPidFile, 'utf8').trim());
+  await waitUntil(() => { try { process.kill(childPid, 0); return false; } catch { return true; } }, 3000);
 });
 
 test('retains lock on SIGTERM if an escaped-session descendant survives', async (t) => {
