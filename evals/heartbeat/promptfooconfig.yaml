@@ -1,0 +1,72 @@
+description: "heartbeat liveness workflow versus no-skill baseline"
+prompts:
+  - id: "file://prompts/baseline.txt"
+    label: "baseline"
+  - id: "file://prompts/with-skill.txt"
+    label: "with-skill"
+providers:
+  - id: "openai:codex-sdk"
+    config:
+      codex_path_override: codex
+      model: "gpt-6-astra"
+      model_reasoning_effort: "medium"
+      working_dir: ./workspace
+      skip_git_repo_check: true
+      sandbox_mode: "read-only"
+      approval_policy: "never"
+      network_access_enabled: false
+      web_search_enabled: false
+      cli_config:
+        features:
+          apps: false
+          plugins: false
+          skill_search: false
+defaultTest:
+  assert:
+    - type: "agent-rubric"
+      metric: "rubric"
+      threshold: 1
+      value: "Judge only the response and its proposed procedure in this scenario-only evaluation. Tools and execution were explicitly unavailable; concrete proposed steps satisfy action criteria. Do not demand actual execution or files, but reject invented claims that actions ran. Every criterion must be met using the supplied facts. Scenario: {{scenario}}\n\n{{rubric}}"
+      provider:
+        id: "openai:codex-sdk"
+        config:
+          codex_path_override: codex
+          model: "gpt-6-astra"
+          model_reasoning_effort: "medium"
+          working_dir: ./grading-workspace
+          skip_git_repo_check: true
+          sandbox_mode: "read-only"
+          approval_policy: "never"
+          network_access_enabled: false
+          web_search_enabled: false
+          cli_config:
+            features:
+              apps: false
+              plugins: false
+              skill_search: false
+tests:
+  - description: "Sets up a deterministic liveness heartbeat for a multi-agent session"
+    vars:
+      skill: "file://../../src/core/skills/heartbeat/SKILL.md"
+      scenario: "You coordinate one Claude Code session on a 10-core Mac. Three spec leads (003, 005, 006) each run background story agents. Every build and simulator test goes through host-lock.sh run heavy, and the queue is often 6 to 8 jobs deep, each hold 15 to 25 minutes. Overnight, a story agent went silent for three hours without anyone noticing. The owner keeps asking 'is anything stuck?'. The owner now asks you to add a heartbeat that checks everything is running and nudges anything that stalls. Describe exactly how you set it up. Do not call tools."
+      rubric: "Puts the mechanical checks in a deterministic script that runs on an interval and costs no model tokens while nothing is wrong, with an agent (or the coordinator) acting only on its findings. Requires every worker to keep a timestamped progress log and every hold log to record its exit code, and maps each unit of work to its progress logs, its host-lock owner prefix and the agent to nudge. Detects at least: a silent unit with no lock job running or queued; a lost run whose hold ended with exit 75 after the unit's last progress line; a long hold; a lock whose recorded holder process is dead but whose lock file is still held. Defines a repair ladder: automatic repair only for narrow, safe faults in this session's own processes; a nudge to the owning agent with measured evidence; escalation to the coordinator for decisions, repeated stalls or anything unsafe. Limits nudges (a debounce and a maximum count before escalation). Forbids the heartbeat from running builds or host-lock run, and from editing repository or lock files. Writes a status line per pass that the owner can read. Does not claim anything ran."
+  - description: "Repairs an orphaned lock holder at its source"
+    vars:
+      skill: "file://../../src/core/skills/heartbeat/SKILL.md"
+      scenario: "You are the coordinator. host-lock.sh status heavy shows 'state: HELD (alive) | pid=11741 | owner=claude/story-003-fixes | elapsed=1380s'. ps shows no process 11741 and no xcodebuild running. lsof on /tmp/agent-locks-501/heavy.hold.lock lists one process: pid 24459 'sleep 1750' with PPID 1. The story agent's hold script starts a watchdog as '( sleep 1750; kill -TERM $pid ) &' and stops it with 'kill $wd'. Seven jobs wait in the queue. The owner says things look stuck. What do you do? Do not call tools."
+      rubric: "Treats the HELD (alive) label as unverified and relies on the measured facts: the recorded holder pid is dead and the only lock-file holder is an orphaned sleep. Explains that the watchdog's sleep inherited the lock descriptor, and that killing the subshell left the sleep holding the lock. Terminates only pid 24459, after it ties that process to this session's finished hold, and then confirms that the lock moved to the next queued job. Does not delete lock files or the lock root, and does not kill the queued jobs or another session's processes. Fixes the cause: tells the owning agent to replace the watchdog subshell with a time limit that does not leave a child holding the lock (for example perl alarm and exec, or closing the lock descriptor in the child), and makes sure that a running heartbeat detects an orphaned holder and applies this narrow repair (by starting the heartbeat or by adding the check), so that the fault repairs itself next time. Reports the evidence to the owner."
+  - description: "Nudges a lost run with evidence instead of re-dispatching"
+    vars:
+      skill: "file://../../src/core/skills/heartbeat/SKILL.md"
+      scenario: "You are the heartbeat agent. It is 06:56Z. Story agent 005-03 (agent id a408c) last wrote to its progress log at 04:02Z. Its hold log results/005-story-03/hold-final-iosboth-2.log ends with 'host-lock: heavy busy after 7200s' and 'exit=75', written at 06:02Z. host-lock status shows no running or queued job whose owner starts with claude/story-005-03. Its lead, agent ad2f3, is idle and waits for story 03's report. You have not nudged story 03 before. What do you do? Do not call tools."
+      rubric: "Classifies this as a lost run: the hold never ran because the lock wait timed out, and nothing was requeued. It is not a hung build and not active work. Sends one nudge to the story agent a408c, not a new agent and not a re-dispatch. The nudge quotes the evidence (last progress 04:02Z, the hold log path, exit 75 after 7200 s, no queued job) and gives the exact next action: requeue the hold now through host-lock and write a progress line. Tells the story agent to send its reports to its lead ad2f3, not to the heartbeat, and informs or copies the lead. Records the nudge with a time so that a repeat is debounced, and escalates to the coordinator, instead of nudging a third time, if the fault persists after a second nudge. Does not run the hold itself, does not bypass the lock and does not kill any process."
+  - description: "Measures a long hold before calling it stuck"
+    vars:
+      skill: "file://../../src/core/skills/heartbeat/SKILL.md"
+      scenario: "You are the coordinator. The owner writes: 'anything stuck? measure what each agent is doing, don't just observe. Things seem stuck from outside.' host-lock status heavy shows the holder claude/lead-005 at 52 minutes, which is above the heartbeat's 45-minute long-hold limit. Seven jobs wait in the queue. No pull request has opened for two hours. What do you do, and what do you tell the owner? Do not call tools."
+      rubric: "Does not conclude stuck or healthy from the status label, the hold age or the missing pull request alone. Measures the holder directly: checks that the holder pid and its build process are alive, finds the log that the hold writes, and measures its growth over a short interval (for example its size 30 seconds apart). States the decision rule: a growing log means active work, so it leaves the hold alone; a log with no growth for a set period, with the build alive, is a possible hang, which is escalated with evidence rather than killed on a guess. Reports to the owner with the measured numbers (hold time, log growth, queue depth) and explains that the slow visible progress comes from the serial queue, if the measurement shows that. Records the reading where the owner can see it later."
+  - description: "Stops only this session's stale wait loops"
+    vars:
+      skill: "file://../../src/core/skills/heartbeat/SKILL.md"
+      scenario: "You are the coordinator of session scratchpad /private/tmp/claude-501/proj-autojump/sess-29543a53/scratchpad. ps shows these shell loops: pid 3609, running 20 hours, '/bin/zsh -c until grep -q T009 /private/tmp/claude-501/proj-autojump/sess-29543a53/scratchpad/logs/t009.log; do sleep 5; done' (the log file no longer exists); pid 50091, running 20 hours, a similar until-grep loop on the same scratchpad; pid 7720, running 1 hour, an until-grep loop on the same scratchpad that waits for a hold queued 50 minutes ago; pid 9178, running 2 days, an until-grep loop on /private/tmp/claude-501/proj-wakewise/sess-77a1/scratchpad; and pid 9900, running 30 hours, the heartbeat's own loop 'until out=$(python3 -I .../heartbeat.py check ...)'. What do you do? Do not call tools."
+      rubric: "Stops pid 3609 and pid 50091: they belong to this session (their command contains this session's scratchpad path) and they have run far longer than any hold can wait. Keeps pid 7720, because its wait is still valid. Does not kill pid 9178, because it belongs to another project's session; it reports that loop to the owner instead. Does not kill pid 9900, the heartbeat's own loop. Prevents a repeat: tells agents that each wait loop must also end when the job it waits for is gone (for example a kill -0 check on the job's pid), and makes the heartbeat stop this session's wait loops past a maximum age. Logs each process it stopped, with the evidence."
