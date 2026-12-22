@@ -58,6 +58,20 @@ def observe(cmd, ok=(0,)):
     return result.stdout if result.returncode in ok else None
 
 
+def lsof_pids(path):
+    """`lsof -t` output, "" when nobody has the file open, or None when lsof is missing, fails or hangs.
+    lsof exits 1 both for "no process" and for some errors; only a quiet exit 1 means "no process"."""
+    try:
+        result = subprocess.run(["lsof", "-t", path], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode == 0:
+        return result.stdout
+    if result.returncode == 1 and not result.stdout.strip() and not result.stderr.strip():
+        return ""
+    return None
+
+
 def processes():
     """{pid: (ppid, age in seconds, command)} for every process, or None when ps fails."""
     out = observe(["ps", "-A", "-o", "pid=,ppid=,etime=,command="])
@@ -127,8 +141,7 @@ def lock_state(cfg):
     root, name = lock_root(cfg), cfg["lock"]
     holder = read_json(os.path.join(root, f"{name}.holder.json")) or {}
     hold_file = os.path.join(root, f"{name}.hold.lock")
-    # lsof -t exits 1 when nobody has the file open; anything else unexpected is unknown, not "free".
-    out = observe(["lsof", "-t", hold_file], ok=(0, 1)) if os.path.exists(hold_file) else ""
+    out = lsof_pids(hold_file) if os.path.exists(hold_file) else ""
     known = out is not None
     fd_pids = sorted({int(p) for p in (out or "").split()})
     tickets = sorted(glob.glob(os.path.join(root, f"{name}.queue", "*")))

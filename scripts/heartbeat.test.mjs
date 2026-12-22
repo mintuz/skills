@@ -202,7 +202,7 @@ test('watch with a short limit waits out the limit instead of returning at once'
   assert.ok(Date.now() - started >= 1000, 'watch returned before its limit');
 });
 
-test('a failing lsof or ps is reported as CONFIG, not as an idle lock or a crash', () => {
+for (const [label, script] of [['exit 2', 'echo broken >&2\nexit 2'], ['exit 1 with an error', 'echo "lsof: status error" >&2\nexit 1']]) test(`a failing lsof or ps (${label}) is reported as CONFIG, not as an idle lock or a crash`, () => {
   const s = session({ units: { a: { logs: ['progress/a.log'], lock_owners: ['claude/a'] } } });
   write(resolve(s.dir, 'progress/a.log'), 'x\n', 120);
   writeFileSync(resolve(s.lockDir, 'heavy.hold.lock'), '');
@@ -210,7 +210,7 @@ test('a failing lsof or ps is reported as CONFIG, not as an idle lock or a crash
   const bin = resolve(s.dir, 'bin');
   mkdirSync(bin);
   for (const tool of ['lsof', 'ps']) {
-    writeFileSync(resolve(bin, tool), '#!/bin/sh\necho broken >&2\nexit 2\n');
+    writeFileSync(resolve(bin, tool), `#!/bin/sh\n${script}\n`);
     chmodSync(resolve(bin, tool), 0o755);
   }
   const r = spawnSync('python3', ['-I', heartbeat, 'check', s.config], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });

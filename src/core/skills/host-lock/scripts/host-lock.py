@@ -293,12 +293,14 @@ def leader_exited(proc: subprocess.Popen) -> bool:
             return os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
         except ChildProcessError:
             return True
-    # Python builds without os.waitid (macOS before 3.13): an exited, unreaped child is a zombie.
-    out = observe(["ps", "-o", "stat=", "-p", str(proc.pid)], ok=(0, 1))
-    if out is None:
-        # ponytail: with no working ps either, poll() reaps, leaving a theoretical pgid-reuse window.
-        return proc.poll() is not None
-    return not out.strip() or out.strip().startswith("Z")
+    # Python builds without os.waitid (macOS before 3.13): an exited, unreaped child is a zombie,
+    # and any other state ps reports means it still runs.
+    out = observe(["ps", "-o", "stat=", "-p", str(proc.pid)])
+    if out is not None and out.strip():
+        return out.strip().startswith("Z")
+    # ps failed. Ask poll(), which reaps; after that the group is never signalled again, so
+    # leftovers keep the lock until they end, as host-lock did before group cleanup.
+    return proc.poll() is not None
 
 
 def group_members(pgid: int):
@@ -320,6 +322,9 @@ def terminate_process_group(proc: subprocess.Popen, sig: int, grace_secs: float)
     pgid = proc.pid
 
     def signal_group(s: int) -> None:
+        # Once the leader is reaped its pid, and so the group id, can be reused: never signal then.
+        if proc.returncode is not None:
+            return
         try:
             os.killpg(pgid, s)
         except ProcessLookupError:

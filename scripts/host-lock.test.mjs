@@ -284,7 +284,11 @@ test('stops background descendants when the command exits, before a queued job s
   assert.equal(next.stdout, 'clean', 'the next job started while the old background child still ran');
 });
 
-test('still stops background descendants when ps fails', async (t) => {
+// Without os.waitid, host-lock needs ps to keep the exited command unreaped; when ps fails too, it
+// skips group cleanup rather than signal a process-group id that may have been reused.
+const hasWaitid = execFileSync('python3', ['-I', '-c', 'import os; print(hasattr(os, "waitid"))'], { encoding: 'utf8' }).trim() === 'True';
+
+test('still stops background descendants when ps fails', { skip: !hasWaitid && 'this Python has no os.waitid' }, async (t) => {
   const lockDir = makeLockDir();
   const childPidFile = resolve(lockDir, 'bg.pid');
   const bin = resolve(lockDir, 'bin');
