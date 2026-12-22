@@ -27,7 +27,7 @@ Read `cpus`, `load`, `disk`, active locks and the FIFO queue.
 ## 2. Wrap every heavy command under `heavy`
 
 ```bash
-bash <skill-dir>/scripts/host-lock.sh run heavy <owner> [--wait SECONDS] -- <command...>
+bash <skill-dir>/scripts/host-lock.sh run heavy <owner> [--wait SECONDS] [--max-hold SECONDS] -- <command...>
 ```
 
 - Set `<owner>` to `<harness>/<task>`, for example `claude/wakewise-020`, `codex/lowdown-ui` or `agy/skills-eval`.
@@ -39,8 +39,9 @@ bash <skill-dir>/scripts/host-lock.sh run heavy <owner> [--wait SECONDS] -- <com
   - on-device model inference;
   - heavy full-repo builds or test suites.
 - Never invent a separate lock name or ad-hoc lock path (such as `swiftpm`, `/tmp/browser-render.lock` or `heavy-2`) for any CPU-, memory-, GPU- or simulator-heavy job: separate lock names give no mutual exclusion against `heavy`. Use a distinct lock name only for an unrelated non-CPU external resource (for example a specific attached physical device) that does not run local builds or heavy tests.
-- Never create or remove lock files by hand. The wrapper uses kernel `flock(2)` locks inside a verified owner-only (`0700`) lock root, with strict FIFO queueing and a single monotonic `--wait` deadline. It passes the hold descriptor to the child so kernel lock ownership tracks the workload's lifetime (including surviving descendants and wrapper termination) unless a descendant explicitly closes inherited file descriptors. On `SIGINT` or `SIGTERM`, it signals the child's process group and escalates to `SIGKILL` after a grace period; run wrapped commands in the foreground rather than daemonising into detached sessions that close inherited descriptors.
-- Hold the lock per command (or one short cohesive sequence such as build, install and capture on one simulator), not for an entire task. Release it between steps so queued sessions get a turn. Cap any single hold at 30 minutes; `--wait` defaults to `600` seconds (pass `--wait 1800` for long build queues).
+- Never create or remove lock files by hand. The wrapper uses kernel `flock(2)` locks inside a verified owner-only (`0700`) lock root, with strict FIFO queueing and a single monotonic `--wait` deadline. It passes the hold descriptor to the child, so the lock stays held if the wrapper dies while the workload runs. When the command exits, the wrapper stops what is left of the command's process group before it releases the lock. On `SIGINT` or `SIGTERM`, it signals the child's process group and escalates to `SIGKILL` after a grace period.
+- Run each wrapped command in the foreground. Do not background a heavy command or a watchdog (`( sleep N; kill … ) &`) inside a hold. A descendant that escapes the process group keeps the inherited hold descriptor, and the lock stays held after the job ends.
+- Hold the lock per command (or one short cohesive sequence such as build, install and capture on one simulator), not for an entire task. Release it between steps so queued sessions get a turn. Cap every hold with `--max-hold 1800` (30 minutes) or less, instead of a watchdog. At the cap, the wrapper stops the command and its process group, releases the lock and exits `124`. Treat exit `124` as a failed run: narrow the command or split it before you queue it again. `--wait` defaults to `600` seconds (pass `--wait 1800` for long build queues).
 
 ## 3. Bound concurrency and scope inside the command
 
@@ -57,6 +58,7 @@ bash <skill-dir>/scripts/host-lock.sh run heavy <owner> [--wait SECONDS] -- <com
 - Keep at most one simulator booted per session. Shut down only simulators you own when the command ends (`xcrun simctl shutdown <udid>`). Never run `xcrun simctl shutdown all` or `xcrun simctl erase all`.
 - Never kill another session's processes, never delete a live lock, and never delete the lock root directory (`/tmp/agent-locks-<uid>` or `$AGENT_LOCK_DIR`).
 - When `status` reports `STALE (dead holder; auto-reclaims on next run)`, do not run `rm -rf` on the lock root or remove lock files by hand: the next `host-lock.sh run` reclaims the kernel lock and replaces the stale metadata automatically.
+- When `status` reports `ORPHANED (holder pid … is dead; the lock is still held)`, the lock does not reclaim itself: the process in `held by:` still holds the hold descriptor. Do not delete lock files. Confirm with `ps` that the process came from this session's finished hold, then stop only that pid and run `status` again to see the lock pass to the next queued job. Report a process of another session to the user instead. Then remove the cause from the hold script, for example a backgrounded watchdog.
 
 ## 5. Handle exit code 75 (busy lock)
 

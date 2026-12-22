@@ -252,7 +252,7 @@ test('retains lock across wrapper SIGKILL while workload runs, then auto-reclaim
   assert.equal(out, 'recovered');
 });
 
-test('retains lock when parent exits early while background descendant stays alive', async (t) => {
+test('stops background descendants when the command exits, then releases the lock', async (t) => {
   const lockDir = makeLockDir();
   const childPidFile = resolve(lockDir, 'bg.pid');
   t.after(() => {
@@ -265,31 +265,22 @@ test('retains lock when parent exits early while background descendant stays ali
     rmSync(lockDir, { recursive: true, force: true });
   });
 
-  // Parent exits immediately after spawning a 1.5s background child; lock must stay held until child finishes.
+  // A leftover background child (for example a watchdog sleep) must not keep the lock after the command ends.
   const parent = spawnLock(
-    ['run', 'heavy', 'early-parent', '--', '/bin/sh', '-c', 'sleep 1.5 & echo $! > "$1"', '--', childPidFile],
+    ['run', 'heavy', 'early-parent', '--', '/bin/sh', '-c', 'sleep 30 >/dev/null 2>&1 & echo $! > "$1"', '--', childPidFile],
     lockDir,
   );
   const parentRes = await waitForProcessExit(parent);
   assert.equal(parentRes.code, 0);
-  await waitUntil(() => existsSync(childPidFile) && readFileSync(childPidFile, 'utf8').trim().length > 0);
   const bgPid = Number(readFileSync(childPidFile, 'utf8').trim());
+  assert.throws(() => process.kill(bgPid, 0), 'background descendant survived the command');
 
-  const whileBgAlive = await waitForExit(
-    spawnLock(['run', 'heavy', 'no-overlap', '--wait', '0', '--', 'printf', 'bad'], lockDir),
-  );
-  assert.equal(whileBgAlive.code, 75, 'lock released while background descendant was still running');
-
-  await waitUntil(() => {
-    try { process.kill(bgPid, 0); return false; } catch { return true; }
-  }, 5000);
-
-  const afterBgDone = execFileSync(
+  const afterExit = execFileSync(
     '/bin/bash',
-    [script, 'run', 'heavy', 'after-bg', '--wait', '2', '--', 'printf', 'clean'],
+    [script, 'run', 'heavy', 'after-bg', '--wait', '0', '--', 'printf', 'clean'],
     { env: lockEnv(lockDir), encoding: 'utf8' },
   );
-  assert.equal(afterBgDone, 'clean');
+  assert.equal(afterExit, 'clean');
 });
 
 test('retains lock on SIGTERM if an escaped-session descendant survives', async (t) => {
@@ -344,6 +335,60 @@ test('retains lock on SIGTERM if an escaped-session descendant survives', async 
     { env: lockEnv(lockDir), encoding: 'utf8' },
   );
   assert.equal(recovered, 'ok');
+});
+
+test('status reports ORPHANED with the pids that hold the lock after the holder exits', async (t) => {
+  const lockDir = makeLockDir();
+  const childPidFile = resolve(lockDir, 'escaped.pid');
+  t.after(() => {
+    if (existsSync(childPidFile)) {
+      const pid = Number(readFileSync(childPidFile, 'utf8').trim());
+      if (pid > 0) {
+        try { process.kill(pid, 'SIGKILL'); } catch {}
+      }
+    }
+    rmSync(lockDir, { recursive: true, force: true });
+  });
+
+  // An escaped-session descendant outlives the process-group cleanup and keeps the inherited hold fd.
+  execFileSync(
+    '/bin/bash',
+    [
+      script, 'run', 'heavy', 'claude/orphan-maker', '--', '/bin/sh', '-c',
+      'python3 -I -c "import subprocess, sys; p = subprocess.Popen([\'sleep\', \'30\'], start_new_session=True, close_fds=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); open(sys.argv[1], \'w\').write(str(p.pid))" "$1"',
+      '--', childPidFile,
+    ],
+    { env: lockEnv(lockDir) },
+  );
+  const escapedPid = Number(readFileSync(childPidFile, 'utf8').trim());
+
+  const status = execFileSync('/bin/bash', [script, 'status', 'heavy'], { env: lockEnv(lockDir), encoding: 'utf8' });
+  assert.doesNotMatch(status, /HELD \(alive\)/);
+  assert.match(
+    status,
+    new RegExp(`state: ORPHANED \\(holder pid \\d+ is dead; the lock is still held\\) \\| owner=claude/orphan-maker .*\\n  held by: ${escapedPid}\\b`),
+  );
+});
+
+test('--max-hold stops the command and its group, exits 124 and releases the lock', async (t) => {
+  const lockDir = makeLockDir();
+  t.after(() => rmSync(lockDir, { recursive: true, force: true }));
+
+  const started = Date.now();
+  const res = await waitForExit(spawn('/bin/bash', [script, 'run', 'heavy', 'capped', '--wait', '5', '--max-hold', '1', '--', 'sleep', '30'], {
+    env: { ...lockEnv(lockDir), AGENT_LOCK_KILL_GRACE: '0.5' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }));
+  assert.equal(res.code, 124);
+  assert.match(res.stderr, /host-lock: heavy hold exceeded --max-hold 1s; stopped the command/);
+  assert.ok(Date.now() - started < 5000, 'max-hold did not stop the command promptly');
+
+  const next = execFileSync(
+    '/bin/bash',
+    [script, 'run', 'heavy', 'after-cap', '--max-hold', '5', '--wait', '0', '--', 'printf', 'ok'],
+    { env: lockEnv(lockDir), encoding: 'utf8' },
+  );
+  assert.equal(next, 'ok');
 });
 
 test('SIGTERM stops grandchild processes before releasing lock', async (t) => {

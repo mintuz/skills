@@ -5,8 +5,10 @@ Portable across macOS and Linux using Python 3 standard library only:
 - Verified dir_fd-anchored lock root (owner UID check, O_NOFOLLOW, mode 0700, fail-closed).
 - Kernel flock(2) on permanent meta/hold files eliminates stale-mutex races and PID-reuse bugs.
 - Hold lock fd is inherited by the child workload and closed without LOCK_UN, so kernel lock
-  ownership tracks the workload's lifetime across normal exit, wrapper SIGKILL, and surviving
-  descendants (unless a descendant explicitly closes inherited descriptors).
+  ownership tracks the workload's lifetime across wrapper SIGKILL and descendants that escape
+  the process group (unless a descendant explicitly closes inherited descriptors).
+- When the command exits, leftover members of its process group are stopped before release, so a
+  stray background child (for example a watchdog sleep) cannot keep the lock held.
 - Per-waiter queue tickets are flocked before atomic rename publication, preventing status races.
 - Process-group execution (start_new_session=True + os.killpg) handles SIGINT/SIGTERM cleanly.
 - One monotonic deadline bounds metadata acquisition, enqueueing, and queue waiting.
@@ -27,7 +29,7 @@ import time
 
 USAGE = """\
 Usage:
-  host-lock.sh run <lock-name> <owner> [--wait SECONDS] -- <command...>
+  host-lock.sh run <lock-name> <owner> [--wait SECONDS] [--max-hold SECONDS] -- <command...>
   host-lock.sh status [<lock-name>]
 
 Canonical lock name:
@@ -43,6 +45,7 @@ Exit codes:
   0 or <cmd>  Command exit status (or 0 for status)
   2           Usage error
   75          Lock busy for the entire --wait window (default: 600 s)
+  124         Command ran longer than --max-hold and was stopped with its process group
 """
 
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -254,6 +257,16 @@ def probe_flock_busy_at(dir_fd: int, filename: str, shared: bool = True):
         close_fd(fd)
 
 
+def pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
 def pgid_alive(pgid: int) -> bool:
     try:
         os.killpg(pgid, 0)
@@ -315,8 +328,12 @@ def cmd_run(args: list) -> int:
     rest = args[2:]
 
     wait_secs = 600
-    if len(rest) >= 2 and rest[0] == "--wait":
-        wait_secs = parse_non_negative_int(rest[1])
+    max_hold = 0
+    while len(rest) >= 2 and rest[0] in ("--wait", "--max-hold"):
+        if rest[0] == "--wait":
+            wait_secs = parse_non_negative_int(rest[1])
+        else:
+            max_hold = parse_non_negative_int(rest[1])
         rest = rest[2:]
     if rest and rest[0] == "--":
         rest = rest[1:]
@@ -501,13 +518,21 @@ def cmd_run(args: list) -> int:
             sys.stderr.write(f"host-lock: permission denied: {rest[0]}\n")
             return 126
 
+        hold_deadline = time.monotonic() + max_hold if max_hold else None
         while True:
             if signal_state["sig"] is not None:
                 sig = signal_state["sig"]
                 terminate_process_group(proc, sig, kill_grace)
                 return 128 + sig
+            if hold_deadline is not None and time.monotonic() >= hold_deadline:
+                sys.stderr.write(f"host-lock: {name} hold exceeded --max-hold {max_hold}s; stopped the command\n")
+                terminate_process_group(proc, signal.SIGTERM, kill_grace)
+                return 124
             rc = proc.poll()
             if rc is not None:
+                # Stop leftover group members (such as a watchdog sleep) so they cannot keep hold_fd.
+                if pgid_alive(proc.pid):
+                    terminate_process_group(proc, signal.SIGTERM, kill_grace)
                 if rc < 0:
                     return 128 + (-rc)
                 return rc
@@ -577,7 +602,22 @@ def format_disk() -> str:
         return "unknown"
 
 
-def print_lock_status(root_fd: int, name: str) -> bool:
+def format_fd_holders(path: str, exclude: set) -> str:
+    """PIDs (with commands) that have `path` open, excluding queued waiters; lsof is optional."""
+    if not shutil.which("lsof"):
+        return "unknown (lsof not found)"
+    out = subprocess.run(["lsof", "-t", path], capture_output=True, text=True).stdout
+    pids = sorted({int(p) for p in out.split()} - exclude - {os.getpid()})
+    if not pids:
+        return "unknown"
+    parts = []
+    for pid in pids:
+        cmd = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+        parts.append(f"{pid} ({cmd[:80]})" if cmd else str(pid))
+    return ", ".join(parts)
+
+
+def print_lock_status(root_fd: int, lock_root: str, name: str) -> bool:
     hold_name = f"{name}.hold.lock"
     holder_name = f"{name}.holder.json"
     queue_name = f"{name}.queue"
@@ -607,10 +647,22 @@ def print_lock_status(root_fd: int, name: str) -> bool:
             h_epoch = info.get("started_epoch") if info else None
             h_cmd = info.get("cmd", "") if info else ""
             elapsed = f"{max(0, now_epoch - int(h_epoch))}s" if isinstance(h_epoch, int) else "?"
-            print(
-                f"  state: HELD (alive) | pid={h_pid} | owner={h_owner} | "
-                f"since={h_utc} | elapsed={elapsed}"
-            )
+            if isinstance(h_pid, int) and not pid_alive(h_pid):
+                # A descendant outside the stopped process group still holds the inherited hold fd.
+                print(
+                    f"  state: ORPHANED (holder pid {h_pid} is dead; the lock is still held) | "
+                    f"owner={h_owner} | since={h_utc} | elapsed={elapsed}"
+                )
+                waiters = set()
+                if queue_fd is not None:
+                    for entry in queue_entries:
+                        waiters.add((read_json_at(queue_fd, entry) or {}).get("pid"))
+                print(f"  held by: {format_fd_holders(os.path.join(lock_root, hold_name), waiters)}")
+            else:
+                print(
+                    f"  state: HELD (alive) | pid={h_pid} | owner={h_owner} | "
+                    f"since={h_utc} | elapsed={elapsed}"
+                )
             if h_cmd:
                 print(f"  cmd: {h_cmd}")
         elif info is not None:
@@ -661,7 +713,7 @@ def cmd_status(args: list) -> int:
     try:
         printed = False
         if filter_name:
-            printed = print_lock_status(root_fd, filter_name)
+            printed = print_lock_status(root_fd, lock_root, filter_name)
         else:
             names = set()
             try:
@@ -674,7 +726,7 @@ def cmd_status(args: list) -> int:
             except OSError:
                 pass
             for name in sorted(names):
-                if print_lock_status(root_fd, name):
+                if print_lock_status(root_fd, lock_root, name):
                     printed = True
 
         if not printed:
