@@ -20,7 +20,7 @@ Findings (one line each, code first):
                       and the unit has no running or live queued job
   STALL <unit>        the unit's progress logs are older than stall_minutes and it has no lock job
   DISK / LOAD         free disk below disk_gib / 1-minute load above load_per_cpu x cpus
-  CONFIG              a unit matches no progress log, or lsof is missing
+  CONFIG              a unit matches no progress log, or ps or lsof is missing, fails or hangs
 Reads host-lock's files directly: <lock>.holder.json, <lock>.hold.lock and <lock>.queue/.
 """
 import fcntl, fnmatch, glob, json, os, re, shutil, subprocess, sys, time
@@ -49,9 +49,20 @@ def etime_seconds(e):
     return int(days or 0) * 86400 + nums[0] * 3600 + nums[1] * 60 + nums[2]
 
 
+def observe(cmd, ok=(0,)):
+    """stdout of a read-only inspection command, or None when it is missing, fails or hangs."""
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout if result.returncode in ok else None
+
+
 def processes():
-    """{pid: (ppid, age in seconds, command)} for every process."""
-    out = subprocess.run(["ps", "-A", "-o", "pid=,ppid=,etime=,command="], capture_output=True, text=True).stdout
+    """{pid: (ppid, age in seconds, command)} for every process, or None when ps fails."""
+    out = observe(["ps", "-A", "-o", "pid=,ppid=,etime=,command="])
+    if out is None:
+        return None
     rows = {}
     for line in out.splitlines():
         parts = line.split(None, 3)
@@ -116,19 +127,19 @@ def lock_state(cfg):
     root, name = lock_root(cfg), cfg["lock"]
     holder = read_json(os.path.join(root, f"{name}.holder.json")) or {}
     hold_file = os.path.join(root, f"{name}.hold.lock")
-    fd_pids, lsof = [], shutil.which("lsof")
-    if os.path.exists(hold_file) and lsof:
-        out = subprocess.run(["lsof", "-t", hold_file], capture_output=True, text=True).stdout
-        fd_pids = sorted({int(p) for p in out.split()})
+    # lsof -t exits 1 when nobody has the file open; anything else unexpected is unknown, not "free".
+    out = observe(["lsof", "-t", hold_file], ok=(0, 1)) if os.path.exists(hold_file) else ""
+    known = out is not None
+    fd_pids = sorted({int(p) for p in (out or "").split()})
     tickets = sorted(glob.glob(os.path.join(root, f"{name}.queue", "*")))
     queue = [read_json(p) or {} for p in tickets if ticket_live(p)]
     # Queued waiters also open the hold file; only the holder's process tree counts as holding it.
     waiting = {q.get("pid") for q in queue}
     fd_pids = [p for p in fd_pids if p not in waiting]
-    # Without lsof, assume the recorded holder still runs rather than report its unit as idle.
-    owners = [holder.get("owner", "")] if fd_pids or (holder and not lsof) else []
+    # When the holders are unknown, assume the recorded holder still runs rather than call its unit idle.
+    owners = [holder.get("owner", "")] if fd_pids or (holder and not known) else []
     owners += [q.get("owner", "") for q in queue]
-    return holder, fd_pids, owners, len(queue)
+    return holder, fd_pids, owners, len(queue), known
 
 
 def one_pass(cfg, here):
@@ -136,10 +147,13 @@ def one_pass(cfg, here):
     stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
     findings = []
 
-    if not shutil.which("lsof"):
-        findings.append(("CONFIG lsof", "CONFIG lsof not found: lock checks skipped"))
     procs = processes()
-    holder, fd_pids, owners, queued = lock_state(cfg)
+    if procs is None:
+        findings.append(("CONFIG ps", "CONFIG ps missing, failed or hung: process checks skipped"))
+        procs = {}
+    holder, fd_pids, owners, queued, known = lock_state(cfg)
+    if not known:
+        findings.append(("CONFIG lsof", "CONFIG lsof missing, failed or hung: lock checks skipped"))
     hpid, hown = holder.get("pid"), holder.get("owner", "?")
     held_min = int((now - holder.get("started_epoch", now)) // 60)
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -133,7 +133,7 @@ test('without lsof, reports CONFIG and does not call the holder\'s unit idle', (
   const python = execFileSync('python3', ['-I', '-c', 'import sys; print(sys.executable)'], { encoding: 'utf8' }).trim();
   const r = spawnSync(python, ['-I', heartbeat, 'check', s.config], { encoding: 'utf8', env: { PATH: bin } });
   assert.equal(r.status, 1, r.stderr);
-  assert.match(r.stdout, /^CONFIG lsof not found: lock checks skipped$/m);
+  assert.match(r.stdout, /^CONFIG lsof missing, failed or hung: lock checks skipped$/m);
   assert.doesNotMatch(r.stdout, /STALL|LOSTRUN/);
 });
 
@@ -200,4 +200,22 @@ test('watch with a short limit waits out the limit instead of returning at once'
   assert.equal(r.code, 0);
   assert.equal(r.out.trim(), 'QUIET');
   assert.ok(Date.now() - started >= 1000, 'watch returned before its limit');
+});
+
+test('a failing lsof or ps is reported as CONFIG, not as an idle lock or a crash', () => {
+  const s = session({ units: { a: { logs: ['progress/a.log'], lock_owners: ['claude/a'] } } });
+  write(resolve(s.dir, 'progress/a.log'), 'x\n', 120);
+  writeFileSync(resolve(s.lockDir, 'heavy.hold.lock'), '');
+  writeFileSync(resolve(s.lockDir, 'heavy.holder.json'), JSON.stringify({ pid: process.pid, owner: 'claude/a', started_epoch: Math.floor(Date.now() / 1000) }));
+  const bin = resolve(s.dir, 'bin');
+  mkdirSync(bin);
+  for (const tool of ['lsof', 'ps']) {
+    writeFileSync(resolve(bin, tool), '#!/bin/sh\necho broken >&2\nexit 2\n');
+    chmodSync(resolve(bin, tool), 0o755);
+  }
+  const r = spawnSync('python3', ['-I', heartbeat, 'check', s.config], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stdout, /^CONFIG lsof missing, failed or hung: lock checks skipped$/m);
+  assert.match(r.stdout, /^CONFIG ps missing, failed or hung: process checks skipped$/m);
+  assert.doesNotMatch(r.stdout, /STALL|LOSTRUN/);
 });

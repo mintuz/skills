@@ -311,6 +311,27 @@ test('still stops background descendants when ps fails', async (t) => {
   assert.throws(() => process.kill(bgPid, 0), 'background descendant survived when ps failed');
 });
 
+test('status still reports a live holder when ps and lsof fail', async (t) => {
+  const lockDir = makeLockDir();
+  const bin = resolve(lockDir, 'bin');
+  mkdirSync(bin);
+  for (const tool of ['lsof', 'ps']) {
+    writeFileSync(resolve(bin, tool), '#!/bin/sh\nexit 2\n');
+    chmodSync(resolve(bin, tool), 0o755);
+  }
+  const holder = spawnLock(['run', 'heavy', 'live-holder', '--', 'sleep', '30'], lockDir);
+  t.after(() => {
+    holder.kill('SIGTERM');
+    rmSync(lockDir, { recursive: true, force: true });
+  });
+  await waitUntil(() => isHeldBy(lockDir, 'heavy', 'live-holder'));
+  const out = execFileSync('/bin/bash', [script, 'status', 'heavy'], {
+    env: { ...lockEnv(lockDir), PATH: `${bin}:${process.env.PATH}` },
+    encoding: 'utf8',
+  });
+  assert.match(out, /state: HELD \(alive\) \| pid=\d+ \| owner=live-holder/);
+});
+
 test('retains lock on SIGTERM if an escaped-session descendant survives', async (t) => {
   const lockDir = makeLockDir();
   const childPidFile = resolve(lockDir, 'escaped.pid');

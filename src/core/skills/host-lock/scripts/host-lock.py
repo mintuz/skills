@@ -143,6 +143,13 @@ def open_verified_dir(path: str, create: bool, parent_fd=None) -> int:
 
 def open_lock_file_at(dir_fd: int, filename: str) -> int:
     flags = os.O_CREAT | os.O_RDWR | O_NOFOLLOW | O_CLOEXEC
+    # macOS can return ENOENT for O_CREAT while other processes create the same file at the same
+    # moment, so retry briefly before failing.
+    for _ in range(20):
+        try:
+            return os.open(filename, flags, 0o600, dir_fd=dir_fd)
+        except FileNotFoundError:
+            time.sleep(0.01)
     return os.open(filename, flags, 0o600, dir_fd=dir_fd)
 
 
@@ -267,31 +274,38 @@ def pid_alive(pid: int) -> bool:
         return True
 
 
+def observe(cmd: list, ok=(0,)):
+    """stdout of a read-only inspection command, or None when it is missing, fails or hangs."""
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout if result.returncode in ok else None
+
+
 def leader_exited(proc: subprocess.Popen) -> bool:
-    """True once the command has exited. Where os.waitid exists, this does not reap it: the zombie
-    keeps its pid, which is also the process-group id, reserved, so the group cannot be confused
-    with a new one."""
-    # ponytail: Python builds without os.waitid (macOS before 3.13) reap here, leaving a
-    # theoretical pgid-reuse window during cleanup.
-    if not hasattr(os, "waitid"):
-        return proc.poll() is not None
+    """True once the command has exited, without reaping it: the zombie keeps its pid, which is
+    also the process-group id, reserved, so the group cannot be confused with a new one."""
     if proc.returncode is not None:
         return True
-    try:
-        return os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
-    except ChildProcessError:
-        return True
+    if hasattr(os, "waitid"):
+        try:
+            return os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
+        except ChildProcessError:
+            return True
+    # Python builds without os.waitid (macOS before 3.13): an exited, unreaped child is a zombie.
+    out = observe(["ps", "-o", "stat=", "-p", str(proc.pid)], ok=(0, 1))
+    if out is None:
+        # ponytail: with no working ps either, poll() reaps, leaving a theoretical pgid-reuse window.
+        return proc.poll() is not None
+    return not out.strip() or out.strip().startswith("Z")
 
 
 def group_members(pgid: int):
     """Pids in the process group other than its leader, or None when ps fails."""
-    try:
-        result = subprocess.run(["ps", "-A", "-o", "pid=,pgid="], capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.TimeoutExpired):
+    out = observe(["ps", "-A", "-o", "pid=,pgid="])
+    if out is None:
         return None
-    if result.returncode != 0:
-        return None
-    out = result.stdout
     members = set()
     for line in out.split("\n"):
         parts = line.split()
@@ -327,8 +341,9 @@ def terminate_process_group(proc: subprocess.Popen, sig: int, grace_secs: float)
     signal_group(sig)
     if not wait_empty(time.monotonic() + grace_secs):
         signal_group(signal.SIGKILL)
-        # A member that survives even SIGKILL keeps hold_fd, so the kernel still keeps the lock.
-        wait_empty(time.monotonic() + 5.0)
+        # A member that survives even SIGKILL and still holds hold_fd keeps the kernel lock.
+        if not wait_empty(time.monotonic() + 5.0):
+            sys.stderr.write(f"host-lock: process group {pgid} still has members after SIGKILL\n")
     try:
         proc.wait(timeout=1.0)
     except subprocess.TimeoutExpired:
@@ -380,6 +395,9 @@ def cmd_run(args: list) -> int:
 
     signal.signal(signal.SIGINT, handle_signal)
     signal.signal(signal.SIGTERM, handle_signal)
+    # An inherited SIG_IGN for SIGCHLD makes the kernel reap the command at once, which loses the
+    # zombie that keeps its process-group id reserved during cleanup.
+    signal.signal(signal.SIGCHLD, signal.SIG_DFL)
 
     meta_fd = open_lock_file_at(root_fd, meta_name)
     hold_fd = open_lock_file_at(root_fd, hold_name)
@@ -550,11 +568,12 @@ def cmd_run(args: list) -> int:
                 if rc < 0:
                     return 128 + (-rc)
                 return rc
-            if hold_deadline is not None and time.monotonic() >= hold_deadline:
+            if hold_deadline is not None and time.monotonic() >= hold_deadline and not leader_exited(proc):
                 sys.stderr.write(f"host-lock: {name} hold exceeded --max-hold {max_hold}s; stopped the command\n")
                 terminate_process_group(proc, signal.SIGTERM, kill_grace)
                 return 124
-            time.sleep(0.05)
+            # Without os.waitid each exit check runs ps, so check less often.
+            time.sleep(0.05 if hasattr(os, "waitid") else 0.5)
 
     finally:
         # Never call LOCK_UN on hold_fd: close_fd drops only this process's reference, so the
@@ -626,7 +645,7 @@ def holder_gone(pid: int, started_epoch, now_epoch: int) -> bool:
         return True
     if not isinstance(started_epoch, int):
         return False
-    out = subprocess.run(["ps", "-o", "etime=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    out = (observe(["ps", "-o", "etime=", "-p", str(pid)], ok=(0, 1)) or "").strip()
     try:
         days, _, rest = out.rpartition("-")
         nums = [int(x) for x in rest.split(":")]
@@ -640,15 +659,15 @@ def holder_gone(pid: int, started_epoch, now_epoch: int) -> bool:
 
 def format_fd_holders(path: str, exclude: set) -> str:
     """PIDs (with commands) that have `path` open, excluding queued waiters; lsof is optional."""
-    if not shutil.which("lsof"):
-        return "unknown (lsof not found)"
-    out = subprocess.run(["lsof", "-t", path], capture_output=True, text=True).stdout
+    out = observe(["lsof", "-t", path], ok=(0, 1))
+    if out is None:
+        return "unknown (lsof missing or failed)"
     pids = sorted({int(p) for p in out.split()} - exclude - {os.getpid()})
     if not pids:
         return "unknown"
     parts = []
     for pid in pids:
-        cmd = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+        cmd = (observe(["ps", "-o", "command=", "-p", str(pid)], ok=(0, 1)) or "").strip()
         parts.append(f"{pid} ({cmd[:80]})" if cmd else str(pid))
     return ", ".join(parts)
 
